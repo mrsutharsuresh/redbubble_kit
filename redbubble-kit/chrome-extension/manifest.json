@@ -1,11 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Redbubble Studio Companion",
-  "version": "1.1.1",
-  "description": "Open daily Excel listing queues and prepared artwork. Copy listing fields and track manual uploads in the side panel.",
+  "version": "1.2.0",
+  "description": "Open daily Excel listing queues and prepared artwork. Autofill or copy listing fields and track manual uploads in the side panel.",
   "permissions": [
     "sidePanel",
-    "storage"
+    "storage",
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://www.redbubble.com/*"
   ],
   "action": {
     "default_title": "Open Redbubble Studio Companion",

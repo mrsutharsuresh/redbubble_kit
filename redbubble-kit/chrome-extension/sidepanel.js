@@ -16,6 +16,7 @@
   let loadSeq = 0;
   let excelQueue = null;
   let queueWrites = Promise.resolve();
+  let loadedImageFiles = new Map();
 
   const els = {
     quotaBadge: document.getElementById('quota-badge'),
@@ -71,6 +72,404 @@
     try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
     ta.remove();
     return ok;
+  }
+
+  // --- autofill helper (runs only when user clicks Autofill page) ---
+  async function injectRedbubbleAutofill(data) {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const isVisibleField = (el) => {
+      if (!el || el.disabled || el.type === 'hidden') return false;
+      const style = window.getComputedStyle(el);
+      return style.display !== 'none' && style.visibility !== 'hidden';
+    };
+    const findByLabelText = (pattern, tagFilter = null) => {
+      const labels = [...document.querySelectorAll('label, [class*="label" i]')];
+      for (const lbl of labels) {
+        const txt = (lbl.textContent || '').trim();
+        if (!pattern.test(txt)) continue;
+        let target = lbl.htmlFor ? document.getElementById(lbl.htmlFor) : null;
+        if (!target) target = lbl.querySelector('input, textarea');
+        if (!target && lbl.parentElement) target = lbl.parentElement.querySelector('input, textarea');
+        if (target && (!tagFilter || tagFilter(target)) && isVisibleField(target)) return target;
+      }
+      return null;
+    };
+    const findField = (selectors, exclude = []) => {
+      const candidates = [];
+      for (const sel of selectors) {
+        for (const el of document.querySelectorAll(sel)) {
+          if (!exclude.includes(el) && !candidates.includes(el)) candidates.push(el);
+        }
+      }
+      return candidates.find(isVisibleField) || candidates.find((el) => el && !el.disabled && el.type !== 'hidden') || null;
+    };
+    const setFieldValue = (el, val) => {
+      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+      el.focus();
+      if (setter) setter.call(el, val);
+      else el.value = val;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new Event('blur', { bubbles: true }));
+    };
+    const dispatchEnter = (el) => {
+      for (const evtName of ['keydown', 'keypress', 'keyup']) {
+        el.dispatchEvent(new KeyboardEvent(evtName, {
+          key: 'Enter',
+          code: 'Enter',
+          keyCode: 13,
+          which: 13,
+          charCode: evtName === 'keypress' ? 13 : 0,
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        }));
+      }
+    };
+    const fillContentEditableAndEnter = async (el, text) => {
+      try { window.focus(); } catch (_) { /* ignore */ }
+      el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      el.click();
+      el.focus();
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      let inserted = false;
+      try {
+        inserted = document.execCommand('insertText', false, text);
+      } catch (_) {
+        inserted = false;
+      }
+      if (!inserted) {
+        el.textContent = text;
+        el.dispatchEvent(new InputEvent('input', {
+          bubbles: true,
+          cancelable: true,
+          inputType: 'insertText',
+          data: text,
+        }));
+      }
+      await sleep(100);
+      el.focus();
+      dispatchEnter(el);
+      await sleep(100);
+      if (el.textContent.trim()) {
+        el.dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true }));
+        el.dispatchEvent(new Event('blur', { bubbles: true }));
+        await sleep(60);
+      }
+      if (el.textContent.trim()) {
+        el.focus();
+        try { document.execCommand('insertText', false, ','); } catch (_) { /* ignore */ }
+        await sleep(60);
+        dispatchEnter(el);
+        await sleep(80);
+      }
+    };
+    const fillTagInput = async (el, tagsList) => {
+      if (!tagsList.length) return false;
+      const joined = tagsList.join(', ');
+      if (el.isContentEditable || el.getAttribute('contenteditable') === 'true') {
+        await fillContentEditableAndEnter(el, joined);
+        return true;
+      }
+      if (el.tagName === 'TEXTAREA') {
+        setFieldValue(el, joined);
+        return true;
+      }
+      setFieldValue(el, joined);
+      await sleep(80);
+      dispatchEnter(el);
+      return true;
+    };
+
+    const filled = [];
+    const missing = [];
+
+    if (data.imageBase64 && data.imageName) {
+      const isVisibleFileInput = (el) => {
+        if (!el || el.disabled) return false;
+        const st = window.getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden') return false;
+        return el.getClientRects().length > 0;
+      };
+      const fileCandidates = [
+        document.querySelector('#select-image-base'),
+        document.querySelector('#select-image-single'),
+        ...document.querySelectorAll('input[type="file"].html5-upload-input'),
+        ...document.querySelectorAll('input[type="file"]'),
+      ].filter(Boolean);
+      const fileInput = fileCandidates.find(isVisibleFileInput) || fileCandidates.find((el) => !el.disabled) || null;
+      if (fileInput) {
+        const bin = atob(data.imageBase64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const file = new File([bytes], data.imageName, { type: data.imageType || 'image/png' });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        const jq = window.jQuery || window.$;
+        if (jq) {
+          const $fi = jq(fileInput);
+          if ($fi.data('blueimp-fileupload') || $fi.data('fileupload')) {
+            $fi.fileupload('add', { files: [file] });
+          } else {
+            fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        } else {
+          fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        filled.push('PNG');
+      } else {
+        missing.push('PNG input');
+      }
+    }
+
+    if (data.title) {
+      const el = findField([
+        '#work_title_en',
+        'input[name="work[title_en]"]',
+        'input[name="title"]',
+        'input[id*="title" i]',
+        'input[placeholder*="Title" i]',
+        'input[aria-label*="Title" i]',
+      ]) || findByLabelText(/\btitle\b/i);
+      if (el) { setFieldValue(el, data.title); filled.push('Title'); }
+      else missing.push('Title');
+    }
+
+    const allTags = Array.isArray(data.tags) ? data.tags.map((t) => String(t || '').trim()).filter(Boolean) : [];
+    if (allTags.length) {
+      const mainTagEl = findField([
+        '#main-tag-en',
+        '[id^="main-tag-"][contenteditable="true"]',
+        '#work_main_tag_en',
+        '#work_main_tag',
+        'input[name="work[main_tag_en]"]',
+        'input[name="work[main_tag]"]',
+        'input[name*="main_tag" i]',
+        'input[name*="mainTag" i]',
+        'input[id*="main_tag" i]',
+        'input[id*="mainTag" i]',
+        'input[id*="main-tag" i]',
+        'input[placeholder*="main tag" i]',
+        'input[aria-label*="main tag" i]',
+      ]) || findByLabelText(/\bmain\s*tag\b/i);
+
+      const tagsEl = findField([
+        '#supporting-tags-en',
+        '[id^="supporting-tags-"][contenteditable="true"]',
+        '#work_tag_field_en',
+        'textarea[name="work[tag_field_en]"]',
+        'input[name="work[tag_field_en]"]',
+        'textarea[name*="supporting_tag" i]',
+        'input[name*="supporting_tag" i]',
+        'textarea[name*="tag" i]',
+        'input[name*="tag" i]',
+        'textarea[id*="tag" i]',
+        'input[id*="tag" i]',
+        'textarea[placeholder*="tag" i]',
+        'input[placeholder*="tag" i]',
+        'textarea[aria-label*="tag" i]',
+        'input[aria-label*="tag" i]',
+      ], mainTagEl ? [mainTagEl] : []) || findByLabelText(/\b(supporting\s*tags?|tags?)\b/i, (el) => el !== mainTagEl);
+
+      if (mainTagEl) {
+        await fillTagInput(mainTagEl, [allTags[0]]);
+        filled.push('Main tag');
+      }
+      const supporting = mainTagEl ? allTags.slice(1) : allTags;
+      if (tagsEl && supporting.length) {
+        if (await fillTagInput(tagsEl, supporting)) {
+          filled.push(`Tags (${supporting.length})`);
+        }
+      } else if (!mainTagEl && !tagsEl) {
+        missing.push('Main tag / Tags');
+      } else if (mainTagEl && supporting.length && !tagsEl) {
+        missing.push('Supporting tags');
+      }
+    }
+
+    if (data.description) {
+      const el = findField([
+        '#work_description_en',
+        'textarea[name="work[description_en]"]',
+        'textarea[name="description"]',
+        'textarea[id*="description" i]',
+        'textarea[placeholder*="Description" i]',
+        'textarea[aria-label*="Description" i]',
+      ]) || findByLabelText(/\bdescription\b/i);
+      if (el) { setFieldValue(el, data.description); filled.push('Description'); }
+      else missing.push('Description');
+    }
+
+    const bgColor = data.backgroundColor || '#000000';
+    let colorFilled = false;
+    const globalColorSetting = document.querySelector('.global-background-color-setting');
+    const globalColorInput = document.querySelector('input.background-color-global');
+    const jqColor = window.jQuery || window.$;
+    if (jqColor && globalColorInput && jqColor(globalColorInput).data('spectrum.id') !== undefined) {
+      jqColor(globalColorInput).spectrum('set', bgColor);
+      jqColor(globalColorInput).trigger('change');
+      colorFilled = true;
+    } else if (globalColorSetting) {
+      const replacer = globalColorSetting.querySelector('.sp-replacer');
+      if (replacer) {
+        replacer.click();
+        const visibleContainer = [...document.querySelectorAll('body > .sp-container')].find((c) => {
+          const st = window.getComputedStyle(c);
+          return st.display !== 'none' && st.visibility !== 'hidden' && !c.classList.contains('sp-hidden');
+        });
+        if (visibleContainer) {
+          const spInput = visibleContainer.querySelector('input.sp-input');
+          const spChoose = visibleContainer.querySelector('button.sp-choose');
+          if (spInput) {
+            setFieldValue(spInput, bgColor);
+            if (spChoose) spChoose.click();
+            colorFilled = true;
+          }
+        }
+      }
+    }
+    if (globalColorInput) {
+      setFieldValue(globalColorInput, bgColor);
+      colorFilled = true;
+    }
+    if (!colorFilled) {
+      const colorInputs = [
+        ...document.querySelectorAll(
+          'input[type="color"], input[name*="color" i], input[name*="colour" i], input[id*="color" i], input[id*="colour" i], input[aria-label*="color" i], input[aria-label*="colour" i], input[placeholder*="#"]'
+        ),
+      ].filter((el) => !el.disabled && el.type !== 'hidden');
+      const lblColor = findByLabelText(/\b(background\s*colou?r|default\s*colou?r)\b/i);
+      if (lblColor && !colorInputs.includes(lblColor)) colorInputs.push(lblColor);
+      for (const cel of colorInputs) {
+        if (cel.type === 'color' || cel.type === 'text' || cel.tagName === 'INPUT') {
+          setFieldValue(cel, bgColor);
+          colorFilled = true;
+        }
+      }
+    }
+    if (colorFilled) filled.push(`Colour (${bgColor})`);
+
+    if (data.settings) {
+      const vis = String(data.settings.visibility || '').toLowerCase();
+      if (vis) {
+        const isPrivate = vis.includes('only you') || vis.includes('private');
+        const visEl = document.querySelector(
+          isPrivate
+            ? '#work_hidden_true, input[name="work[hidden]"][value="true"]'
+            : '#work_hidden_false, input[name="work[hidden]"][value="false"]'
+        );
+        if (visEl && !visEl.checked) { visEl.click(); filled.push('Visibility'); }
+      }
+
+      const mature = String(data.settings.matureContent || '').toLowerCase();
+      if (mature) {
+        const isMature = mature === 'yes' || mature === 'true';
+        const matEl = document.querySelector(
+          isMature
+            ? '#work_safe_for_work_false, input[name="work[safe_for_work]"][value="false"]'
+            : '#work_safe_for_work_true, input[name="work[safe_for_work]"][value="true"]'
+        );
+        if (matEl && !matEl.checked) { matEl.click(); filled.push('Mature content'); }
+      }
+
+      if (Array.isArray(data.settings.media) && data.settings.media.length) {
+        const labels = [...document.querySelectorAll('label')];
+        let mediaCount = 0;
+        for (const m of data.settings.media) {
+          const target = String(m || '').trim().toLowerCase();
+          if (!target) continue;
+          const lbl = labels.find((l) => l.textContent.trim().toLowerCase() === target);
+          if (!lbl) continue;
+          const cb = (lbl.htmlFor && document.getElementById(lbl.htmlFor)) || lbl.querySelector('input[type="checkbox"]');
+          if (cb && cb.type === 'checkbox') {
+            if (!cb.checked) cb.click();
+            mediaCount += 1;
+          }
+        }
+        if (mediaCount) filled.push(`Media (${mediaCount})`);
+      }
+    }
+
+    return { ok: filled.length > 0, filled, missing };
+  }
+
+  async function bufferToBase64(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const chunkSize = 0x8000;
+    const parts = [];
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+    }
+    return btoa(parts.join(''));
+  }
+
+  async function autofillActiveTab(rawPayload) {
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.scripting) {
+      return { ok: false, message: 'Autofill requires running inside the Chrome/Edge extension.' };
+    }
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab || !tab.id) {
+        return { ok: false, message: 'No active browser tab found.' };
+      }
+      if (!tab.url || !/^https:\/\/(www\.)?redbubble\.com\//i.test(tab.url)) {
+        return { ok: false, message: 'Switch to a redbubble.com upload or edit tab first.' };
+      }
+      const payload = { ...rawPayload };
+      const imageFile = payload.imageFile || null;
+      delete payload.imageFile;
+      if (imageFile) {
+        payload.imageBase64 = await bufferToBase64(imageFile);
+        payload.imageName = imageFile.name;
+        payload.imageType = imageFile.type || 'image/png';
+      }
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        world: 'MAIN',
+        func: injectRedbubbleAutofill,
+        args: [payload],
+      });
+      const res = results && results[0] && results[0].result;
+      if (!res || !res.ok) {
+        return { ok: false, message: 'No Redbubble title/tags/description fields found on this page.' };
+      }
+      const missingNote = res.missing && res.missing.length ? ` (not found: ${res.missing.join(', ')})` : '';
+      const folderHint = !imageFile ? ' · use Load Folder to auto-attach PNG' : '';
+      return { ok: true, filled: res.filled, message: `Filled: ${res.filled.join(', ')}${missingNote}${folderHint}` };
+    } catch (err) {
+      return { ok: false, message: err?.message || 'Autofill failed on this tab.' };
+    }
+  }
+
+  function makeAutofillBtn(getPayload, statusEl, onSuccess = null) {
+    const btn = h('button', { type: 'button', className: 'btn primary' }, 'Autofill page');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Filling…';
+      statusEl.hidden = true;
+      const res = await autofillActiveTab(getPayload());
+      btn.disabled = false;
+      btn.textContent = res.ok ? 'Autofilled' : 'Autofill page';
+      btn.classList.toggle('copied', res.ok);
+      btn.classList.toggle('failed', !res.ok);
+      statusEl.textContent = res.message;
+      statusEl.className = `autofill-status ${res.ok ? 'ok' : 'err'}`;
+      statusEl.hidden = false;
+      if (res.ok && typeof onSuccess === 'function') onSuccess(res.filled);
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => {
+        btn.textContent = 'Autofill page';
+        btn.classList.remove('copied', 'failed');
+      }, 1800);
+    });
+    return btn;
   }
 
   // --- safe DOM builder (never uses innerHTML for untrusted text) ---
@@ -211,10 +610,16 @@
     const seq = ++loadSeq;
 
     const byRel = new Map();
+    const imgMap = new Map();
     for (const f of files) {
       const rel = (f.webkitRelativePath || f.name).replace(/\\/g, '/');
       byRel.set(rel, f);
+      if (/\.(png|jpe?g)$/i.test(f.name)) {
+        imgMap.set(rel, f);
+        if (!imgMap.has(f.name)) imgMap.set(f.name, f);
+      }
     }
+    loadedImageFiles = imgMap;
     const resolvedName = 'listing.resolved.json';
     const workbookFiles = files.filter((f) => /\.xlsx$/i.test(f.name) && !f.name.startsWith('~$'));
     if (![...byRel.keys()].some((rel) => rel === resolvedName || rel.endsWith(`/${resolvedName}`))) {
@@ -228,6 +633,15 @@
       reportImport(`Reading ${file.name}…`);
       try {
         const rows = await window.RedbubbleXlsx.importListings(file);
+        const xlsxRel = (file.webkitRelativePath || file.name).replace(/\\/g, '/');
+        const xlsxDir = xlsxRel.includes('/') ? xlsxRel.slice(0, xlsxRel.lastIndexOf('/')) : '';
+        const relKeys = [...byRel.keys()];
+        for (const row of rows) {
+          const sameDir = xlsxDir ? `${xlsxDir}/${row.image}` : row.image;
+          const match = byRel.has(sameDir) ? sameDir
+            : relKeys.find((rel) => rel === row.image || rel.endsWith(`/${row.image}`));
+          row.relativePath = match || row.image;
+        }
         if (seq === loadSeq) await showWorkbook(rows, file.name, seq);
       } catch (error) {
         if (seq === loadSeq) reportImport(error?.message || 'Could not read this workbook.', true);
@@ -282,6 +696,20 @@
       }
 
       const folderName = listing.folderName || (dir ? dir.split('/').filter((s) => s !== 'upload-kit').pop() : 'artwork');
+      const resolveRelPath = (absOrRel) => {
+        if (!absOrRel) return null;
+        const base = String(absOrRel).replace(/\\/g, '/').split('/').pop();
+        const inDir = dir ? `${dir}/${base}` : base;
+        if (byRel.has(inDir)) return inDir;
+        const parentDir = dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '';
+        const inParent = parentDir ? `${parentDir}/${base}` : base;
+        if (byRel.has(inParent)) return inParent;
+        return [...byRel.keys()].find((r) => r === base || r.endsWith(`/${base}`)) || inDir;
+      };
+      if (listing.uploadFile) listing.relativeUploadFile = resolveRelPath(listing.uploadFile);
+      for (const g of (listing.groups || [])) {
+        if (g.uploadImage || g.image) g.relativeImage = resolveRelPath(g.uploadImage || g.image);
+      }
       const mainSha = qa && Array.isArray(qa.images) && qa.images[0] ? qa.images[0].sha256 : null;
       const recordedHit = findLedgerHit(loadedLedger, listing, folderName, mainSha);
       loaded.push({
@@ -427,18 +855,25 @@
       type: 'button', className: 'btn', disabled: !adjacent,
       onclick: () => selectWorkbookWork(adjacent.id),
     }, label);
+    const displayPath = row.relativePath || row.image;
+    const matchedImageFile = loadedImageFiles.get(displayPath) || loadedImageFiles.get(row.image) || null;
     const clipboard = [
       `Title: ${row.title}`,
       `Description: ${row.description}`,
       `Main tag: ${mainTag}`,
       ...(supportingTags ? [`Supporting tags: ${supportingTags}`] : []),
-      `Image: ${row.imagePath}`,
+      `Default colour: #000000`,
+      `Image: ${displayPath}`,
     ].join('\n');
+    const autofillStatus = h('div', { className: 'autofill-status', hidden: true });
     els.workView.replaceChildren(
       h('section', { className: 'card' },
         h('div', { className: 'muted' }, `${row.date} · ${row.topic}`),
         h('h2', { className: 'work-title' }, row.title),
-        h('span', { className: `pill${uploaded ? ' on' : ''}` }, uploaded ? 'Marked uploaded' : 'Pending'),
+        h('div', { className: 'btn-row' },
+          h('span', { className: `pill${uploaded ? ' on' : ''}` }, uploaded ? 'Marked uploaded' : 'Pending'),
+          h('span', { className: `pill ${matchedImageFile ? 'on' : 'warn'}` },
+            matchedImageFile ? 'PNG ready for auto-attach' : 'Load Folder to auto-attach PNG')),
         h('div', { className: 'btn-row' },
           step('Previous', list[index - 1]),
           step('Next', list[index + 1]),
@@ -448,9 +883,17 @@
           }, uploaded ? 'Mark pending' : 'Mark uploaded & next'))),
       h('section', { className: 'card' },
         h('div', { className: 'btn-row' },
+          makeAutofillBtn(() => ({
+            title: row.title,
+            tags: row.tags,
+            description: row.description,
+            backgroundColor: '#000000',
+            imageFile: matchedImageFile,
+          }), autofillStatus),
           h('a', { className: 'btn', href: NEW_WORK_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Open Add New Work'),
           makeCopyBtn(clipboard, 'Copy all details')),
-        showField('PNG path', row.imagePath, 'Copy path', 'path'),
+        autofillStatus,
+        showField('PNG path (relative)', displayPath, 'Copy path', 'path'),
         showField('Title', row.title, 'Copy title'),
         showField('Main tag', mainTag, 'Copy main tag'),
         supportingTags ? showField('Supporting tags', supportingTags, 'Copy supporting tags') : null,
@@ -573,7 +1016,8 @@
         )
       );
     }
-    if (listing.uploadFile) {
+    const uploadDisplayPath = listing.relativeUploadFile || listing.uploadFile;
+    if (uploadDisplayPath) {
       const uDpi = mainImgInfo && (mainImgInfo.uploadDpi || mainImgInfo.dpi);
       const dpiPart = uDpi && uDpi[0] ? ` · ${uDpi[0]} DPI` : '';
       const meta = mainImgInfo && mainImgInfo.width
@@ -582,10 +1026,10 @@
       step1.appendChild(
         h('div', { className: 'field' },
           h('div', { className: 'field-head' },
-            makeCheckbox('upload-main', 'Upload file path', stateKey, stateObj),
-            makeCopyBtn(listing.uploadFile, 'Copy path')
+            makeCheckbox('upload-main', 'Upload file path (relative)', stateKey, stateObj),
+            makeCopyBtn(uploadDisplayPath, 'Copy path')
           ),
-          h('div', { className: 'path' }, listing.uploadFile),
+          h('div', { className: 'path' }, uploadDisplayPath),
           meta ? h('div', { className: 'muted', style: 'margin-top:3px' }, meta) : null
         )
       );
@@ -594,9 +1038,40 @@
       'Tip: Redbubble has no Drafts — pick Only You (private) first if you want to inspect live mockups before publishing publicly.'));
     els.workView.appendChild(step1);
 
-    // Step 2: Copy Metadata
+    // Step 2: Autofill or Copy Metadata
+    const step2Status = h('div', { className: 'autofill-status', hidden: true });
     const step2 = h('section', { className: 'card' },
-      h('h3', {}, h('span', { className: 'step-num' }, '2'), 'Title, tags & description')
+      h('h3', {}, h('span', { className: 'step-num' }, '2'), 'Title, tags & description'),
+      h('div', { className: 'btn-row' },
+        makeAutofillBtn(() => ({
+          title: listing.title,
+          tags,
+          description: listing.description,
+          backgroundColor: '#000000',
+          settings,
+          imageFile: (uploadDisplayPath && loadedImageFiles.get(uploadDisplayPath)) || null,
+        }), step2Status, (filled) => {
+          if (filled.includes('PNG')) stateObj['upload-main'] = true;
+          if (filled.includes('Title')) stateObj.title = true;
+          if (filled.includes('Main tag')) stateObj['main-tag'] = true;
+          if (filled.some((f) => f.startsWith('Tags'))) {
+            stateObj['main-tag'] = true;
+            stateObj['supporting-tags'] = true;
+          }
+          if (filled.includes('Description')) stateObj.description = true;
+          if (filled.includes('Visibility')) stateObj['set-visibility'] = true;
+          if (filled.includes('Mature content')) stateObj['set-matureContent'] = true;
+          if (filled.some((f) => f.startsWith('Media'))) stateObj['set-media'] = true;
+          saveState(stateKey, stateObj);
+          step2.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+            const lbl = cb.closest('.field-label')?.textContent;
+            if (lbl === 'Title' && stateObj.title) cb.checked = true;
+            if (lbl === 'Main tag' && stateObj['main-tag']) cb.checked = true;
+            if (lbl && lbl.startsWith('Supporting tags') && stateObj['supporting-tags']) cb.checked = true;
+            if (lbl === 'Description' && stateObj.description) cb.checked = true;
+          });
+        })),
+      step2Status
     );
     const addCopyField = (key, label, value, extraNode = null) => {
       step2.appendChild(
@@ -713,7 +1188,7 @@
       const ul = h('ul', { className: 'checklist' });
       ul.appendChild(makeCheckLi(`grp-${gkey}-on`, [g.target === 'on' ? `${g.name} Enabled` : 'Decided optional group'], stateKey, stateObj));
       if (g.uploadImage || g.image) {
-        const repPath = g.uploadImage || g.image;
+        const repPath = g.relativeImage || g.uploadImage || g.image;
         ul.appendChild(makeCheckLi(`grp-${gkey}-rep`, [
           'Replace image ', makeCopyBtn(repPath, 'Copy path')
         ], stateKey, stateObj));

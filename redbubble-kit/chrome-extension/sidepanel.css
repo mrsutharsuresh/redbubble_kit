@@ -117,6 +117,12 @@ main { padding: 10px 12px 24px; }
 button.copied { background: #e8f5ec; border-color: var(--ok); color: var(--ok); }
 button.failed { background: #fdecec; border-color: var(--err); color: var(--err); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.autofill-status {
+  font-size: 12px; padding: 5px 8px; border-radius: 7px; margin: 4px 0 6px;
+  border: 1px solid var(--line); background: #fafbfd; color: var(--muted);
+}
+.autofill-status.ok { border-color: #a7d7b5; background: #e8f5ec; color: #14532d; }
+.autofill-status.err { border-color: #f3b4b4; background: #fdecec; color: #7a1c14; }
 
 .field { padding: 8px 0; border-top: 1px dashed var(--line); }
 .field:first-of-type { border-top: 0; padding-top: 2px; }

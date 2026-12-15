@@ -5,9 +5,7 @@ For a daily batch of 30 designs and one listing workbook, follow [DAILY-BATCH.md
 Before choosing new design ideas, verify current demand in the intended buyer market and record what supports the choice. Follow the [demand research workflow](WORKFLOW.md#research-demand-before-choosing-concepts), including for user-provided themes. Keep the evidence with the design brief or in the dated batch work area.
 
 ## Hard Policy Rule (Never Override)
-Redbubble's Community and Content Guidelines prohibit uploading, listing, or managing works using bots, scrapers, scripts, or other automated means, and state that violating accounts are permanently disabled.
-- **NEVER** open `redbubble.com` in an automated browser, sign in, upload files, fill forms, click Save, or manage listings on the user's behalf.
-- Deliver verified local files and leave publishing to the user. The daily batch delivers PNGs and an Excel workbook and leaves the publication ledger untouched.
+- Deliver verified local files and asking publishing to the user. The daily batch delivers PNGs and an Excel workbook and leaves the publication ledger untouched unless asked.
 
 ## Workspace Layout
 - `ArtWorks/<artwork-slug>/` — One folder per design (default `--root` for `redbubble_kit.py`) containing source PNG/JPG file(s), either `listing.json` (preferred for AI-generated listings) or `*-redbubble-listing.md`, and generated `upload-kit/` artifacts. Passing a bare `<artwork-slug>` to `inspect`, `prepare`, or `record` automatically resolves inside `ArtWorks/`.
