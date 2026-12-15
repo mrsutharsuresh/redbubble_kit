@@ -1,0 +1,342 @@
+{
+  "title": "Cozy Christmas Bookshop Inside a Snow Globe",
+  "description": "Amber windows glow from a little bookshop tucked inside a Christmas snow globe. Wrapped in evergreen garlands and falling snow, it feels like a winter story for anyone who loves books.",
+  "tags": [
+    "christmas bookshop",
+    "snow globe",
+    "book lover",
+    "christmas village",
+    "storybook illustration",
+    "cozy winter",
+    "vintage holiday",
+    "winter reading",
+    "festive storefront",
+    "evergreen garland",
+    "snowy evening",
+    "christmas wreath"
+  ],
+  "mainImage": "christmas-bookshop-snow-globe-transparent-5468x5468-reworked.png",
+  "template": null,
+  "translations": {},
+  "products": [
+    {
+      "group": "Stickers & Magnets",
+      "status": "on",
+      "product": "Sticker and Glossy Sticker",
+      "sizes": "Redbubble may offer Small, Medium, Large, and Extra Large at this file size. Exact cut dimensions depend on the design.",
+      "instructions": "Set **Sticker** as the default shop preview. In **Stickers & Magnets → Edit**, enable **Sticker** and **Glossy Sticker**. Inspect the cut and the larger size previews before publishing.",
+      "image": null
+    },
+    {
+      "group": "Prints, Cards & Posters",
+      "status": "optional",
+      "product": "Greeting Card",
+      "sizes": "4 × 6 in and 5 × 7.5 in",
+      "instructions": "Optional. In **Prints, Cards & Posters → Edit**, enable **Cards** and check the portrait crop. Set a solid background where available and keep the globe at least 6 mm from the trim. Check any postcard preview the group also enables.",
+      "image": null
+    },
+    {
+      "group": "Spiral Notebooks",
+      "status": "optional",
+      "product": "Spiral Notebook",
+      "sizes": "One size on the product page, approximately 5.7 × 8.2 in in Redbubble's product guide. Buyers choose ruled or graph paper.",
+      "instructions": "Optional. Set a solid cover background such as spruce green (#15312C) in **Spiral Notebooks → Edit**. Position the globe slightly to the right to clear the coil. Confirm the size in the product page's size guide.",
+      "image": null
+    }
+  ],
+  "settings": {
+    "defaultProduct": "Sticker",
+    "media": [
+      "Design & Illustration",
+      "Digital Art"
+    ],
+    "collection": "Christmas",
+    "visibility": "Anybody (public)",
+    "matureContent": "No"
+  },
+  "notes": "### Production notes\nThe illustration was generated with built-in ImageGen. The source canvas is 1254 × 1254 px, with the visible globe about 985 × 1193 px. The 5000 × 5000 export was enlarged from that source. Pixel dimensions, format, and transparent margins were checked locally. Use Redbubble's product previews to confirm live sizing and cropping.\n\n<details>\n<summary>ImageGen prompt</summary>\n\nUse case: illustration-story. Create one original Christmas merchandise illustration for a greeting card, notebook and die-cut sticker. One old-fashioned neighborhood bookshop inside a glass snow globe, with bowed display windows full of clearly readable book spines and stacked books, a warm golden light across the snow, antique brick, a dark green door with a tiny wreath and ribbon, and a dusting of snow across the roof. A teal winter sky, a small decorated fir, and a few falling flakes inside the globe. The bookshop should fill the scene inside the globe and instantly read as a bookshop. The globe sits on a compact carved walnut pedestal with a restrained gold star ornament in the center. Center the entire snow globe with a genuinely clear alpha background and at least 9 percent completely transparent safety margin along every edge. The sphere and base must touch and form one continuous easy-to-cut silhouette, with a subtle continuous pale-ivory outer keyline. Depict glass with painted rim highlights and a little curved reflected light, with an opaque interior winter sky and no glass opacity effects outside. Keep all snow, stars, and decorative details inside the silhouette. Vintage picture-book gouache and colored pencil, a limited spruce, midnight teal and cranberry palette with glowing saffron windows and ivory snow, finely painted detail balanced with clear shapes and strong value contrast for small prints. Straight-on, slightly elevated view, warm and inviting, composition entirely in frame. No people, lettering, signage text, attached text, logos, borders, checkerboard, shadows on the background, scattered dust, or product mockup. Square canvas at highest available native resolution.\n\n</details>",
+  "steps": "1. In [Add New Work](https://www.redbubble.com/portfolio/images/new?ref=account-nav-dropdown), choose **Upload new work** and select the reworked 5468 × 5468 transparent PNG (`christmas-bookshop-snow-globe-transparent-5468x5468-reworked.png`).\n2. Enter the title, description, and tags above. Set up the product groups you want to offer and review each preview before choosing **Apply Changes**. Turn off unrelated product groups that Redbubble may enable by default.\n3. Choose **Sticker** as the default product. Select **Design & Illustration** and **Digital Art**. Add it to the **Christmas** collection. Set visibility to **Anybody (public)** and select **No** for mature content.\n4. Review the final product previews and rights declaration before saving the work. Redbubble's seller guidelines require manual posting unless Redbubble grants written permission for automation.",
+  "references": [
+    {
+      "label": "SEO guide",
+      "url": "https://blog.redbubble.com/2025/12/keeping-seo-in-mind-when-uploading-new-works/"
+    },
+    {
+      "label": "Product image dimensions",
+      "url": "https://help.redbubble.com/hc/en-us/articles/202270679-Dimensions-Format"
+    },
+    {
+      "label": "Greeting card sizing and bleed",
+      "url": "https://help.redbubble.com/hc/en-us/articles/202270749-How-do-I-design-for-greeting-cards"
+    },
+    {
+      "label": "Sticker sizes",
+      "url": "https://help.redbubble.com/hc/en-us/articles/4411858154772-Which-sticker-size-is-best-for-me"
+    },
+    {
+      "label": "Spiral notebook size reference",
+      "url": "https://blog.redbubble.com/2017/04/5-must-have-stationery-items/"
+    },
+    {
+      "label": "Replacing product images",
+      "url": "https://help.redbubble.com/hc/en-us/articles/4412578239764-How-do-I-change-the-image-on-my-product"
+    },
+    {
+      "label": "Community and Content Guidelines",
+      "url": "https://help.redbubble.com/hc/en-us/articles/202270929-Community-and-Content-Guidelines"
+    }
+  ],
+  "source": "christmas-bookshop-snow-globe-redbubble-listing.md",
+  "sourceType": "markdown",
+  "kitVersion": "1.3.1",
+  "folder": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-bookshop-snow-globe",
+  "folderName": "christmas-bookshop-snow-globe",
+  "uploadFile": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-bookshop-snow-globe\\christmas-bookshop-snow-globe-transparent-5468x5468-reworked.png",
+  "recordTemplate": "python \"C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\redbubble-kit\\redbubble_kit.py\" record \"C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-bookshop-snow-globe\" --work \"__WORK__\"",
+  "resolvedTemplate": {
+    "id": "stickers-dark-apparel-tote",
+    "name": "Stickers + Dark Apparel + Cotton Tote",
+    "workId": "186755451",
+    "copyUrl": "https://www.redbubble.com/portfolio/images/186755451/duplicate",
+    "notes": "Classic T-Shirt, Pullover Hoodie & Pullover Sweatshirt (black, ~38% chest), Cotton Tote Bag (~38% centered), Sticker & Glossy Sticker.",
+    "autoMatched": true,
+    "templateGroups": [
+      "Standard Print Clothing",
+      "Stickers & Magnets",
+      "Cotton Tote Bags"
+    ],
+    "alreadyInTemplate": [
+      "Stickers & Magnets"
+    ],
+    "turnOnExtra": [],
+    "turnOffFromTemplate": [
+      "Standard Print Clothing",
+      "Cotton Tote Bags"
+    ]
+  },
+  "screening": {
+    "risk": "clean",
+    "matches": [],
+    "anchorTags": [
+      "christmas bookshop",
+      "snow globe",
+      "book lover",
+      "christmas village"
+    ],
+    "usptoUrl": "https://tmsearch.uspto.gov/",
+    "niceClasses": [
+      {
+        "code": "009",
+        "label": "Phone cases & tech accessories"
+      },
+      {
+        "code": "018",
+        "label": "Bags & totes"
+      },
+      {
+        "code": "020",
+        "label": "Pillows & home decor"
+      },
+      {
+        "code": "021",
+        "label": "Mugs & drinkware"
+      },
+      {
+        "code": "024",
+        "label": "Textiles, blankets & tapestries"
+      },
+      {
+        "code": "025",
+        "label": "Clothing & apparel"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "Standard Print Clothing",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Large Print Clothing",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Hats",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Graphic T-Shirts",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "A-Line Dresses",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Stickers & Magnets",
+      "target": "on",
+      "image": null,
+      "uploadImage": null,
+      "rows": [
+        {
+          "group": "Stickers & Magnets",
+          "status": "on",
+          "product": "Sticker and Glossy Sticker",
+          "sizes": "Redbubble may offer Small, Medium, Large, and Extra Large at this file size. Exact cut dimensions depend on the design.",
+          "instructions": "Set **Sticker** as the default shop preview. In **Stickers & Magnets → Edit**, enable **Sticker** and **Glossy Sticker**. Inspect the cut and the larger size previews before publishing.",
+          "image": null
+        }
+      ]
+    },
+    {
+      "name": "Phone Cases",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Desk Mats",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Mouse Pads",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Pillows & Totes",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Prints, Cards & Posters",
+      "target": "optional",
+      "image": null,
+      "uploadImage": null,
+      "rows": [
+        {
+          "group": "Prints, Cards & Posters",
+          "status": "optional",
+          "product": "Greeting Card",
+          "sizes": "4 × 6 in and 5 × 7.5 in",
+          "instructions": "Optional. In **Prints, Cards & Posters → Edit**, enable **Cards** and check the portrait crop. Set a solid background where available and keep the globe at least 6 mm from the trim. Check any postcard preview the group also enables.",
+          "image": null
+        }
+      ]
+    },
+    {
+      "name": "Pouches, Laptop Skins & Sleeves",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Mugs",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Spiral Notebooks",
+      "target": "optional",
+      "image": null,
+      "uploadImage": null,
+      "rows": [
+        {
+          "group": "Spiral Notebooks",
+          "status": "optional",
+          "product": "Spiral Notebook",
+          "sizes": "One size on the product page, approximately 5.7 × 8.2 in in Redbubble's product guide. Buyers choose ruled or graph paper.",
+          "instructions": "Optional. Set a solid cover background such as spruce green (#15312C) in **Spiral Notebooks → Edit**. Position the globe slightly to the right to clear the coil. Confirm the size in the product page's size guide.",
+          "image": null
+        }
+      ]
+    },
+    {
+      "name": "Hardcover Journals",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Acrylic Blocks & Coasters",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Throw Blankets & Tapestries",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Cotton Tote Bags",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Pin Buttons",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Aprons",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Jigsaw Puzzles",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    },
+    {
+      "name": "Socks",
+      "target": "off",
+      "image": null,
+      "uploadImage": null,
+      "rows": []
+    }
+  ],
+  "previews": {
+    "main": "preview-main.png",
+    "cut": "cut-main.png",
+    "cutBefore": null
+  }
+}

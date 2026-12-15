@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redbubble Studio Companion</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" class="logo">
+      <div>
+        <div class="brand-title">Redbubble Companion</div>
+        <div class="brand-sub" id="quota-badge">Manual helper · no automation</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="btn-load-excel" title="Open a daily Redbubble listings workbook">Load Excel</button>
+      <button type="button" class="btn" id="btn-load-folder" title="Pick a dated batch or a prepared artwork folder">Load Folder</button>
+      <button type="button" class="btn" id="btn-load-json" title="Load listing.resolved.json (+ optional qa-report.json)">JSON</button>
+    </div>
+    <input type="file" id="input-excel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    <input type="file" id="input-folder" webkitdirectory multiple hidden>
+    <input type="file" id="input-json" accept=".json,application/json" multiple hidden>
+  </header>
+
+  <div class="policy-strip">
+    Copy details here, then paste them into the Redbubble uploader.
+  </div>
+
+  <p class="import-status" id="import-status" role="status" hidden></p>
+
+  <section class="queue-bar" id="queue-bar" hidden>
+    <select id="work-select" aria-label="Select artwork listing"></select>
+    <label class="toggle-inline">
+      <input type="checkbox" id="hide-recorded" checked>
+      <span id="hide-recorded-label">Hide recorded</span>
+    </label>
+    <div class="queue-note" id="queue-note" hidden></div>
+  </section>
+
+  <main id="app">
+    <section class="empty-state" id="empty-state">
+      <h2>Load your Redbubble listings</h2>
+      <p>Click <strong>Load Excel</strong> and choose the workbook from a dated batch. Select a listing to see its image path and ready-to-copy fields.</p>
+      <p>Use <strong>Load Folder</strong> for prepared artwork and its upload checklist.</p>
+      <div class="drop-zone" id="drop-zone">Drop a listings workbook or <code>listing.resolved.json</code> here</div>
+    </section>
+
+    <div id="work-view" hidden></div>
+  </main>
+
+  <footer class="bottombar" id="bottombar" hidden>
+    <span class="muted" id="footer-meta"></span>
+    <button type="button" class="btn small" id="btn-reset-checks">Clear checks</button>
+  </footer>
+
+  <script src="xlsx-import.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

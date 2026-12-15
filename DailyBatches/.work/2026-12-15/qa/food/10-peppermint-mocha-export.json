@@ -1,0 +1,28 @@
+{
+  "source": "C:\\Users\\sureshk6\\.codex\\generated_images\\01a27973-1a27-79c2-91d2-08608ddfe0c3\\exec-87afd24d-2a2c-4a2b-b028-62468f8fba0e.png",
+  "output": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\DailyBatches\\.work\\2026-12-15\\qa\\food\\10-peppermint-mocha.png",
+  "sourceSize": [
+    1199,
+    1312
+  ],
+  "outputSize": [
+    5000,
+    5000
+  ],
+  "sourceDpi": null,
+  "outputDpi": [
+    300,
+    300
+  ],
+  "artworkResampled": true,
+  "removedStrayPixels": 47,
+  "margins": {
+    "left": 625,
+    "top": 362,
+    "right": 616,
+    "bottom": 374
+  },
+  "preservedChunks": [],
+  "bytes": 11109519,
+  "sha256": "bc828e01dbf203048339f9bc871c87a2791a56e715f46ca02b6f577849c76226"
+}

@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redbubble-kit/listing.schema.json",
+  "title": "Redbubble listing for redbubble_kit.py",
+  "description": "Write this as listing.json in an artwork folder that has no *-redbubble-listing.md. Option lists mirror redbubble-kit/config.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "description",
+    "tags",
+    "mainImage",
+    "products",
+    "settings"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "description": "4-8 descriptive words."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Plain text, 1-3 sentences."
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 15,
+      "uniqueItems": true,
+      "description": "The first tag is the main tag.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50
+      }
+    },
+    "mainImage": {
+      "type": "string",
+      "pattern": "\\.(png|jpe?g|PNG|JPE?G)$",
+      "description": "Image file name inside the artwork folder."
+    },
+    "template": {
+      "type": "string",
+      "description": "Optional template id, name, Redbubble work ID, Copy Settings URL from seller-profile.json, or 'none' to skip auto-matching."
+    },
+    "translations": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional per-language title, description, and tags for Redbubble's German, French, and Spanish fields.",
+      "properties": {
+        "de": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "tags": {
+              "type": "array",
+              "maxItems": 15,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 50 }
+            }
+          }
+        },
+        "fr": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "tags": {
+              "type": "array",
+              "maxItems": 15,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 50 }
+            }
+          }
+        },
+        "es": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "tags": {
+              "type": "array",
+              "maxItems": 15,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1, "maxLength": 50 }
+            }
+          }
+        }
+      }
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group",
+          "status",
+          "product"
+        ],
+        "properties": {
+          "group": {
+            "enum": [
+              "Standard Print Clothing",
+              "Large Print Clothing",
+              "Hats",
+              "Graphic T-Shirts",
+              "A-Line Dresses",
+              "Stickers & Magnets",
+              "Phone Cases",
+              "Desk Mats",
+              "Mouse Pads",
+              "Pillows & Totes",
+              "Prints, Cards & Posters",
+              "Pouches, Laptop Skins & Sleeves",
+              "Mugs",
+              "Spiral Notebooks",
+              "Hardcover Journals",
+              "Acrylic Blocks & Coasters",
+              "Throw Blankets & Tapestries",
+              "Cotton Tote Bags",
+              "Pin Buttons",
+              "Aprons",
+              "Jigsaw Puzzles",
+              "Socks"
+            ]
+          },
+          "status": {
+            "enum": [
+              "on",
+              "optional",
+              "off"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "description": "Products inside the group, e.g. 'Sticker and Glossy Sticker'."
+          },
+          "sizes": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string",
+            "description": "Placement and availability steps. **bold** is allowed."
+          },
+          "image": {
+            "type": "string",
+            "description": "Only when a different file replaces the image for this group."
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultProduct": {
+          "enum": [
+            "A-Line Dress",
+            "Acrylic Block",
+            "Active T-Shirt",
+            "All Over Print Tote Bag",
+            "Apron",
+            "Art Print",
+            "Baseball Cap",
+            "Baseball ¾ Sleeve T-Shirt",
+            "Boxy T-Shirt",
+            "Bucket Hat",
+            "Canvas Print",
+            "Classic Mug",
+            "Classic T-Shirt",
+            "Coasters (Set of 4)",
+            "Cotton Tote Bag",
+            "Dad Hat",
+            "Desk Mat",
+            "Essential T-Shirt",
+            "Extra Soft T-Shirt",
+            "Fitted T-Shirt",
+            "Fitted V-Neck T-Shirt",
+            "Framed Art Print",
+            "Glossy Sticker",
+            "Graphic T-Shirt",
+            "Greeting Card",
+            "Hardcover Journal",
+            "Holographic Sticker",
+            "iPhone Magsafe Tough Case",
+            "iPhone Snap Case",
+            "iPhone Soft Case",
+            "iPhone Tough Case",
+            "Jigsaw Puzzle",
+            "Kids Pullover Hoodie",
+            "Kids T-Shirt",
+            "Lightweight Hoodie",
+            "Lightweight Sweatshirt",
+            "Long Sleeve T-Shirt",
+            "Magnet",
+            "Mouse Pad",
+            "Oversized T-Shirt",
+            "Photographic Print",
+            "Pin",
+            "Postcard",
+            "Poster",
+            "Premium Oversized Hoodie",
+            "Premium Oversized Sweatshirt",
+            "Premium T-Shirt",
+            "Pullover Hoodie",
+            "Pullover Sweatshirt",
+            "Relaxed T-Shirt",
+            "Samsung Galaxy Snap Case",
+            "Samsung Galaxy Soft Case",
+            "Samsung Galaxy Tough Case",
+            "Short Sleeve Baby One-Piece",
+            "Socks",
+            "Spiral Notebook",
+            "Sticker",
+            "Tall Mug",
+            "Tank Top",
+            "Tapestry",
+            "Throw Blanket",
+            "Throw Pillow",
+            "Transparent Sticker",
+            "Trucker Hat",
+            "V-Neck T-Shirt",
+            "Vintage Wash T-Shirt",
+            "Zipped Hoodie",
+            "Zipper Pouch",
+            "Optimized (recommended)"
+          ]
+        },
+        "media": {
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "Photography",
+              "Design & Illustration",
+              "Painting & Mixed Media",
+              "Drawing",
+              "Digital Art"
+            ]
+          }
+        },
+        "collection": {
+          "type": "string",
+          "description": "An existing collection in the seller's account."
+        },
+        "visibility": {
+          "enum": [
+            "Anybody (public)",
+            "Only You (private)"
+          ]
+        },
+        "matureContent": {
+          "enum": [
+            "No",
+            "Yes"
+          ]
+        }
+      }
+    },
+    "notes": {
+      "type": "string",
+      "description": "Production notes shown in the upload sheet."
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "url"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https?://"
+          }
+        }
+      }
+    }
+  }
+}

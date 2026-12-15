@@ -1,0 +1,28 @@
+{
+  "source": "C:\\Users\\sureshk6\\.codex\\generated_images\\01a27973-1a27-79c2-91d2-08608ddfe0c3\\exec-adab0429-3587-4513-8ae1-2814b29309a7.png",
+  "output": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\DailyBatches\\.work\\2026-12-15\\qa\\food\\13-candy-cane-bow.png",
+  "sourceSize": [
+    1199,
+    1312
+  ],
+  "outputSize": [
+    5000,
+    5000
+  ],
+  "sourceDpi": null,
+  "outputDpi": [
+    300,
+    300
+  ],
+  "artworkResampled": true,
+  "removedStrayPixels": 6938,
+  "margins": {
+    "left": 597,
+    "top": 379,
+    "right": 575,
+    "bottom": 374
+  },
+  "preservedChunks": [],
+  "bytes": 11720164,
+  "sha256": "934da1143b781b24ed63b555fc991b9f77e17dc067af9247e62ccfbd104ceb2e"
+}

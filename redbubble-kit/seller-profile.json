@@ -1,0 +1,53 @@
+{
+  "description": "Local seller defaults for LLMs/agents and redbubble_kit.py. Edit to match your Redbubble shop.",
+  "collections": [
+    "Christmas",
+    "Crypto",
+    "Election Time",
+    "Halloween",
+    "india",
+    "Patterns",
+    "PizzaLover",
+    "Tea Time",
+    "Valentine",
+    "Wise Quotes"
+  ],
+  "defaults": {
+    "defaultProduct": "Sticker",
+    "media": [
+      "Design & Illustration",
+      "Digital Art"
+    ],
+    "visibility": "Anybody (public)",
+    "matureContent": "No"
+  },
+  "preferredGroups": [
+    "Stickers & Magnets",
+    "Standard Print Clothing",
+    "Cotton Tote Bags",
+    "Prints, Cards & Posters",
+    "Spiral Notebooks"
+  ],
+  "templates": [
+    {
+      "id": "stickers-dark-apparel-tote",
+      "name": "Stickers + Dark Apparel + Cotton Tote",
+      "workId": "186755451",
+      "groups": [
+        "Standard Print Clothing",
+        "Stickers & Magnets",
+        "Cotton Tote Bags"
+      ],
+      "notes": "Classic T-Shirt, Pullover Hoodie & Pullover Sweatshirt (black, ~38% chest), Cotton Tote Bag (~38% centered), Sticker & Glossy Sticker."
+    }
+  ],
+  "screening": {
+    "whitelist": [],
+    "blacklist": []
+  },
+  "staging": {
+    "preferPrivateFirst": false,
+    "notes": "Redbubble has no Drafts feature. Set Visibility to 'Only You (private)' first if you want to inspect live mockups before publishing publicly."
+  },
+  "notes": "Stickers and Glossy Stickers are primary products. Leave Magnet off whenever the sticker image is below 2800x2800 px."
+}

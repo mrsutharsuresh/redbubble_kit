@@ -1,0 +1,145 @@
+{
+  "image": {
+    "strongAlphaMin": 129,
+    "strayAlphaMax": 16,
+    "keepDistancePx": 12,
+    "seeThroughAlphaMax": 239,
+    "seeThroughWarnFraction": 0.10,
+    "offCenterWarnFraction": 0.03,
+    "edgeMarginWarnFraction": 0.01,
+    "pieceMaskMaxSide": 400,
+    "previewMaxSide": 520,
+    "aiPreviewMaxSide": 1024,
+    "cutBorderFraction": 0.025,
+    "minOutputDpi": 300
+  },
+  "listing": {
+    "titleWordsMin": 4,
+    "titleWordsMax": 8,
+    "descriptionWarnChars": 250,
+    "maxTags": 15,
+    "maxTagLength": 50,
+    "maxMedia": 2,
+    "translationLanguages": ["de", "fr", "es"],
+    "mediaOptions": ["Photography", "Design & Illustration", "Painting & Mixed Media", "Drawing", "Digital Art"],
+    "visibilityOptions": ["Anybody (public)", "Only You (private)"],
+    "matureOptions": ["No", "Yes"]
+  },
+  "screening": {
+    "anchorTagCount": 4,
+    "niceClasses": [
+      { "code": "009", "label": "Phone cases & tech accessories" },
+      { "code": "018", "label": "Bags & totes" },
+      { "code": "020", "label": "Pillows & home decor" },
+      { "code": "021", "label": "Mugs & drinkware" },
+      { "code": "024", "label": "Textiles, blankets & tapestries" },
+      { "code": "025", "label": "Clothing & apparel" }
+    ],
+    "trademarkBrands": [
+      "adidas", "barbie", "bluey", "chanel", "coca-cola", "disney", "ferrari", "fifa", "fortnite",
+      "grinch", "gucci", "harry potter", "hello kitty", "hogwarts", "iphone", "lamborghini", "lego",
+      "louis vuitton", "mario", "marvel", "minecraft", "mlb", "nba", "netflix", "nfl", "nhl", "nike",
+      "nintendo", "olympic", "olympics", "peanuts", "pikachu", "pixar", "pokemon", "porsche", "prada",
+      "rick and morty", "roblox", "rolex", "sanrio", "simpsons", "snoopy", "spongebob", "spotify",
+      "star wars", "starbucks", "studio ghibli", "super bowl", "taylor swift", "tesla", "totoro", "zelda"
+    ],
+    "materialClaimWords": [
+      "3d", "embroidered", "embroidery", "engraved", "engraving", "foil", "furry", "fuzzy", "glitter",
+      "glow in the dark", "gold leaf", "leather", "marble", "metallic", "neon", "rhinestone",
+      "rhinestones", "sequin", "sequins", "sparkling", "velvet"
+    ],
+    "productSpamWords": [
+      "best seller", "bestseller", "cheap", "discount", "gift", "gift idea", "hoodie", "merch", "mug",
+      "on sale", "phone case", "poster", "redbubble", "sticker", "stickers", "sweatshirt", "t-shirt",
+      "tee shirt", "tote bag", "tshirt"
+    ],
+    "matureHints": [
+      "420", "alcohol", "asshole", "bastard", "beer", "bitch", "blood", "bourbon", "cannabis",
+      "cocktail", "drunk", "fuck", "fucking", "gore", "gun", "marijuana", "naked", "nsfw", "nude",
+      "pistol", "rifle", "shit", "tequila", "vodka", "weed", "whiskey", "wine"
+    ]
+  },
+  "redbubble": {
+    "newWorkUrl": "https://www.redbubble.com/portfolio/images/new",
+    "manageWorksUrl": "https://www.redbubble.com/portfolio/manage_works",
+    "copyWorkUrlTemplate": "https://www.redbubble.com/portfolio/images/{workId}/duplicate",
+    "usptoSearchUrl": "https://tmsearch.uspto.gov/",
+    "dimensionsHelpUrl": "https://help.redbubble.com/hc/en-us/articles/202270679-Dimensions-Format",
+    "policyUrl": "https://help.redbubble.com/hc/en-us/articles/202270929-Community-and-Content-Guidelines",
+    "dailyUploadLimit": 30,
+    "stickerSizes": [
+      { "name": "Small", "minPx": [600, 800] },
+      { "name": "Medium", "minPx": [1100, 1100] },
+      { "name": "Large", "minPx": [1700, 1700] },
+      { "name": "Extra Large", "minPx": [2800, 2800] }
+    ],
+    "productMinimumsSource": "https://help.redbubble.com/hc/en-us/articles/202270679-Dimensions-Format (checked 2026-12-14)",
+    "productMinimums": [
+      { "product": "Apparel print area", "groups": ["Standard Print Clothing"], "minPx": [2400, 3200] },
+      { "product": "Premium T-Shirt", "groups": ["Large Print Clothing"], "minPx": [2875, 3900] },
+      { "product": "Graphic T-Shirt", "groups": ["Graphic T-Shirts"], "minPx": [3873, 4814] },
+      { "product": "A-Line Dress", "groups": ["A-Line Dresses"], "minPx": [6310, 6230] },
+      { "product": "Baseball Cap / Dad Hat", "keywords": ["baseball cap", "dad hat"], "minPx": [2400, 1140] },
+      { "product": "Bucket Hat", "keywords": ["bucket hat"], "minPx": [2040, 1140] },
+      { "product": "Magnet", "keywords": ["magnet"], "minPx": [2800, 2800] },
+      { "product": "Phone Case", "groups": ["Phone Cases"], "minPx": [1187, 1852] },
+      { "product": "Desk Mat", "groups": ["Desk Mats"], "minPx": [8268, 4331] },
+      { "product": "Mouse Pad", "groups": ["Mouse Pads"], "minPx": [2559, 2165] },
+      { "product": "Throw Pillow", "keywords": ["throw pillow"], "minPx": [3225, 3225] },
+      { "product": "Greeting Card", "keywords": ["greeting card", "card"], "minPx": [1600, 2400] },
+      { "product": "Postcard", "keywords": ["postcard"], "minPx": [2400, 1600] },
+      { "product": "Poster (smallest size)", "keywords": ["poster"], "minPx": [1260, 1980] },
+      { "product": "Art Print (smallest size)", "keywords": ["art print"], "minPx": [1200, 2000] },
+      { "product": "Zipper Pouch", "keywords": ["pouch"], "minPx": [4600, 3000] },
+      { "product": "Standard Mug", "groups": ["Mugs"], "minPx": [2700, 1120] },
+      { "product": "Spiral Notebook", "groups": ["Spiral Notebooks"], "minPx": [1756, 2481] },
+      { "product": "Hardcover Journal", "groups": ["Hardcover Journals"], "minPx": [3502, 2385] },
+      { "product": "Acrylic Block / Coasters", "groups": ["Acrylic Blocks & Coasters"], "minPx": [1860, 1860] },
+      { "product": "Tapestry / Throw Blanket", "groups": ["Throw Blankets & Tapestries"], "minPx": [7632, 6480] },
+      { "product": "Cotton Tote Bag", "groups": ["Cotton Tote Bags"], "minPx": [2400, 3200] },
+      { "product": "Pin", "groups": ["Pin Buttons"], "minPx": [1000, 1000] },
+      { "product": "Apron", "groups": ["Aprons"], "minPx": [4065, 4950] },
+      { "product": "Jigsaw Puzzle", "groups": ["Jigsaw Puzzles"], "minPx": [9075, 6201] },
+      { "product": "Socks", "groups": ["Socks"], "minPx": [6300, 5848] }
+    ],
+    "productGroups": [
+      { "name": "Standard Print Clothing", "keywords": ["standard print clothing", "classic t-shirt", "essential t-shirt", "pullover hoodie", "pullover sweatshirt", "zipped hoodie", "long sleeve t-shirt", "baseball ¾ sleeve", "baseball 3/4 sleeve", "raglan", "tank top", "v-neck", "fitted t-shirt", "relaxed t-shirt", "oversized t-shirt", "boxy t-shirt", "kids t-shirt", "baby one-piece", "lightweight hoodie", "lightweight sweatshirt", "extra soft t-shirt", "vintage wash t-shirt", "active t-shirt", "premium oversized"] },
+      { "name": "Large Print Clothing", "keywords": ["large print clothing", "premium t-shirt"] },
+      { "name": "Hats", "keywords": ["hats", "baseball cap", "dad hat", "bucket hat", "trucker hat"] },
+      { "name": "Graphic T-Shirts", "keywords": ["graphic t-shirt"] },
+      { "name": "A-Line Dresses", "keywords": ["a-line dress"] },
+      { "name": "Stickers & Magnets", "keywords": ["sticker", "magnet"] },
+      { "name": "Phone Cases", "keywords": ["phone case", "iphone", "samsung galaxy"] },
+      { "name": "Desk Mats", "keywords": ["desk mat"] },
+      { "name": "Mouse Pads", "keywords": ["mouse pad"] },
+      { "name": "Pillows & Totes", "keywords": ["pillows & totes", "throw pillow", "all over print tote"] },
+      { "name": "Prints, Cards & Posters", "keywords": ["prints, cards & posters", "greeting card", "postcard", "poster", "art print", "photographic print", "framed art print", "canvas print"] },
+      { "name": "Pouches, Laptop Skins & Sleeves", "keywords": ["zipper pouch", "pouch", "laptop skin", "laptop sleeve"] },
+      { "name": "Mugs", "keywords": ["mug"] },
+      { "name": "Spiral Notebooks", "keywords": ["spiral notebook"] },
+      { "name": "Hardcover Journals", "keywords": ["hardcover journal"] },
+      { "name": "Acrylic Blocks & Coasters", "keywords": ["acrylic block", "coaster"] },
+      { "name": "Throw Blankets & Tapestries", "keywords": ["throw blanket", "tapestr"] },
+      { "name": "Cotton Tote Bags", "keywords": ["cotton tote"] },
+      { "name": "Pin Buttons", "keywords": ["pin button", "button pin", "pins"], "exactKeywords": ["pin"] },
+      { "name": "Aprons", "keywords": ["apron"] },
+      { "name": "Jigsaw Puzzles", "keywords": ["jigsaw", "puzzle"] },
+      { "name": "Socks", "keywords": ["socks"] }
+    ],
+    "defaultProductOptions": [
+      "A-Line Dress", "Acrylic Block", "Active T-Shirt", "All Over Print Tote Bag", "Apron", "Art Print",
+      "Baseball Cap", "Baseball ¾ Sleeve T-Shirt", "Boxy T-Shirt", "Bucket Hat", "Canvas Print", "Classic Mug",
+      "Classic T-Shirt", "Coasters (Set of 4)", "Cotton Tote Bag", "Dad Hat", "Desk Mat", "Essential T-Shirt",
+      "Extra Soft T-Shirt", "Fitted T-Shirt", "Fitted V-Neck T-Shirt", "Framed Art Print", "Glossy Sticker",
+      "Graphic T-Shirt", "Greeting Card", "Hardcover Journal", "Holographic Sticker", "iPhone Magsafe Tough Case",
+      "iPhone Snap Case", "iPhone Soft Case", "iPhone Tough Case", "Jigsaw Puzzle", "Kids Pullover Hoodie",
+      "Kids T-Shirt", "Lightweight Hoodie", "Lightweight Sweatshirt", "Long Sleeve T-Shirt", "Magnet", "Mouse Pad",
+      "Oversized T-Shirt", "Photographic Print", "Pin", "Postcard", "Poster", "Premium Oversized Hoodie",
+      "Premium Oversized Sweatshirt", "Premium T-Shirt", "Pullover Hoodie", "Pullover Sweatshirt", "Relaxed T-Shirt",
+      "Samsung Galaxy Snap Case", "Samsung Galaxy Soft Case", "Samsung Galaxy Tough Case",
+      "Short Sleeve Baby One-Piece", "Socks", "Spiral Notebook", "Sticker", "Tall Mug", "Tank Top", "Tapestry",
+      "Throw Blanket", "Throw Pillow", "Transparent Sticker", "Trucker Hat", "V-Neck T-Shirt", "Vintage Wash T-Shirt",
+      "Zipped Hoodie", "Zipper Pouch", "Optimized (recommended)"
+    ]
+  }
+}

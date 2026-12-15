@@ -1,0 +1,27 @@
+{
+  "source": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\DailyBatches\\.work\\2026-12-15\\sources\\29-blooming-christmas-cactus.png",
+  "output": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\DailyBatches\\.work\\2026-12-15\\qa\\29-blooming-christmas-cactus.png",
+  "sourceSize": [
+    1254,
+    1254
+  ],
+  "outputSize": [
+    5000,
+    5000
+  ],
+  "sourceDpi": null,
+  "outputDpi": [
+    300,
+    300
+  ],
+  "artworkResampled": true,
+  "removedStrayPixels": 1179,
+  "margins": {
+    "left": 363,
+    "top": 735,
+    "right": 369,
+    "bottom": 768
+  },
+  "preservedChunks": [],
+  "bytes": 12455763
+}

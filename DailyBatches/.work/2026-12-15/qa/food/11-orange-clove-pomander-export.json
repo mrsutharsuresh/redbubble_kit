@@ -1,0 +1,28 @@
+{
+  "source": "C:\\Users\\sureshk6\\.codex\\generated_images\\01a27973-1a27-79c2-91d2-08608ddfe0c3\\exec-f74fa1f9-c882-452a-a866-70dbe207ac8d.png",
+  "output": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\DailyBatches\\.work\\2026-12-15\\qa\\food\\11-orange-clove-pomander.png",
+  "sourceSize": [
+    1536,
+    1024
+  ],
+  "outputSize": [
+    5000,
+    5000
+  ],
+  "sourceDpi": null,
+  "outputDpi": [
+    300,
+    300
+  ],
+  "artworkResampled": true,
+  "removedStrayPixels": 673,
+  "margins": {
+    "left": 360,
+    "top": 738,
+    "right": 374,
+    "bottom": 739
+  },
+  "preservedChunks": [],
+  "bytes": 19321316,
+  "sha256": "c770f400701f0ec2e1c36aca854bc7ddccf78326b0adb62f80716dda7e4dd850"
+}

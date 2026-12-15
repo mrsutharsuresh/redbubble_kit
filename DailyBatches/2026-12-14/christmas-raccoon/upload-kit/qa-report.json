@@ -1,0 +1,253 @@
+{
+  "kitVersion": "1.3.1",
+  "generated": "2026-12-14T18:58:52+05:30",
+  "errors": [
+    "Already recorded as uploaded: work 186755451 on 2026-12-14 (https://www.redbubble.com/shop/ap/186755451). Don't upload it again unless you mean to."
+  ],
+  "warnings": [],
+  "notes": [
+    "Main upload: removed 19,868 nearly invisible stray pixels (alpha 2 or less) outside the artwork. Saved full-resolution lossless copy (3600 × 4200 px @ 300 DPI); original is unchanged.",
+    "Stickers & Magnets image: removed 144 nearly invisible stray pixels (alpha 1 or less) outside the artwork. Saved full-resolution lossless copy (1500 × 1500 px @ 300 DPI); original is unchanged."
+  ],
+  "screening": {
+    "risk": "clean",
+    "matches": [],
+    "anchorTags": [
+      "christmas raccoon",
+      "gingerbread cookie",
+      "christmas lights",
+      "trash panda"
+    ],
+    "usptoUrl": "https://tmsearch.uspto.gov/",
+    "niceClasses": [
+      {
+        "code": "009",
+        "label": "Phone cases & tech accessories"
+      },
+      {
+        "code": "018",
+        "label": "Bags & totes"
+      },
+      {
+        "code": "020",
+        "label": "Pillows & home decor"
+      },
+      {
+        "code": "021",
+        "label": "Mugs & drinkware"
+      },
+      {
+        "code": "024",
+        "label": "Textiles, blankets & tapestries"
+      },
+      {
+        "code": "025",
+        "label": "Clothing & apparel"
+      }
+    ]
+  },
+  "resolvedTemplate": {
+    "id": "stickers-dark-apparel-tote",
+    "name": "Stickers + Dark Apparel + Cotton Tote",
+    "workId": "186755451",
+    "copyUrl": "https://www.redbubble.com/portfolio/images/186755451/duplicate",
+    "notes": "Classic T-Shirt, Pullover Hoodie & Pullover Sweatshirt (black, ~38% chest), Cotton Tote Bag (~38% centered), Sticker & Glossy Sticker.",
+    "autoMatched": true,
+    "templateGroups": [
+      "Standard Print Clothing",
+      "Stickers & Magnets",
+      "Cotton Tote Bags"
+    ],
+    "alreadyInTemplate": [
+      "Standard Print Clothing",
+      "Stickers & Magnets",
+      "Cotton Tote Bags"
+    ],
+    "turnOnExtra": [],
+    "turnOffFromTemplate": []
+  },
+  "images": [
+    {
+      "label": "Main upload",
+      "key": "main",
+      "source": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-raccoon\\christmas-raccoon-merchandise-3600x4200.png",
+      "sourceName": "christmas-raccoon-merchandise-3600x4200.png",
+      "bytes": 20521047,
+      "sha256": "797266e44b6dacd240ec3f679bdf93cc995a6ca1f79d42d9ab2d32b22c532ecf",
+      "upload": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-raccoon\\upload-kit\\christmas-raccoon-merchandise-3600x4200-clean.png",
+      "cleanedFile": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-raccoon\\upload-kit\\christmas-raccoon-merchandise-3600x4200-clean.png",
+      "width": 3600,
+      "height": 4200,
+      "mode": "RGBA",
+      "format": "PNG",
+      "dpi": [
+        96,
+        96
+      ],
+      "uploadDpi": [
+        300,
+        300
+      ],
+      "uploadBytes": 11307011,
+      "hasAlpha": true,
+      "cleaning": {
+        "removedPixels": 19868,
+        "maxRemovedAlpha": 2,
+        "keptFarPixels": 0,
+        "keepDistancePx": 12,
+        "strayAlphaMax": 16
+      },
+      "preservedChunks": [
+        "sRGB",
+        "gAMA"
+      ],
+      "bbox": [
+        219,
+        454,
+        3380,
+        3745
+      ],
+      "margins": {
+        "left": 219,
+        "top": 454,
+        "right": 220,
+        "bottom": 455
+      },
+      "offCenter": {
+        "x": 0.0003,
+        "y": 0.0002
+      },
+      "alpha": {
+        "transparentFraction": 0.4737,
+        "visibleFraction": 0.5263,
+        "seeThroughFraction": 0.0101
+      },
+      "pieces": 1,
+      "preview": "preview-main.png"
+    },
+    {
+      "label": "Stickers & Magnets image",
+      "key": "stickers-magnets",
+      "source": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-raccoon\\christmas-raccoon-sticker-1500x1500.png",
+      "sourceName": "christmas-raccoon-sticker-1500x1500.png",
+      "bytes": 4075434,
+      "sha256": "1e9d35c0565ff167d905369cbb94673d5201333059da5eec3188c0b5c32231c9",
+      "upload": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-raccoon\\upload-kit\\christmas-raccoon-sticker-1500x1500-clean.png",
+      "cleanedFile": "C:\\Suresh\\Software\\Labs_Apks\\Redbubble\\ArtWorks\\christmas-raccoon\\upload-kit\\christmas-raccoon-sticker-1500x1500-clean.png",
+      "width": 1500,
+      "height": 1500,
+      "mode": "RGBA",
+      "format": "PNG",
+      "dpi": [
+        96,
+        96
+      ],
+      "uploadDpi": [
+        300,
+        300
+      ],
+      "uploadBytes": 2953444,
+      "hasAlpha": true,
+      "cleaning": {
+        "removedPixels": 144,
+        "maxRemovedAlpha": 1,
+        "keptFarPixels": 0,
+        "keepDistancePx": 12,
+        "strayAlphaMax": 16
+      },
+      "preservedChunks": [
+        "sRGB",
+        "gAMA"
+      ],
+      "bbox": [
+        88,
+        62,
+        1411,
+        1438
+      ],
+      "margins": {
+        "left": 88,
+        "top": 62,
+        "right": 89,
+        "bottom": 62
+      },
+      "offCenter": {
+        "x": 0.0007,
+        "y": 0.0
+      },
+      "alpha": {
+        "transparentFraction": 0.3808,
+        "visibleFraction": 0.6192,
+        "seeThroughFraction": 0.0101
+      },
+      "pieces": 1,
+      "preview": "preview-stickers-magnets.png",
+      "cut": "cut-stickers-magnets.png",
+      "cutBefore": "cut-stickers-magnets-before.png"
+    }
+  ],
+  "stickerSizes": [
+    {
+      "name": "Small",
+      "need": [
+        600,
+        800
+      ],
+      "ok": true
+    },
+    {
+      "name": "Medium",
+      "need": [
+        1100,
+        1100
+      ],
+      "ok": true
+    },
+    {
+      "name": "Large",
+      "need": [
+        1700,
+        1700
+      ],
+      "ok": false
+    },
+    {
+      "name": "Extra Large",
+      "need": [
+        2800,
+        2800
+      ],
+      "ok": false
+    }
+  ],
+  "productChecks": [
+    {
+      "group": "Standard Print Clothing",
+      "product": "Apparel print area",
+      "need": [
+        2400,
+        3200
+      ],
+      "have": [
+        3600,
+        4200
+      ],
+      "file": "christmas-raccoon-merchandise-3600x4200.png",
+      "ok": true
+    },
+    {
+      "group": "Cotton Tote Bags",
+      "product": "Cotton Tote Bag",
+      "need": [
+        2400,
+        3200
+      ],
+      "have": [
+        3600,
+        4200
+      ],
+      "file": "christmas-raccoon-merchandise-3600x4200.png",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+---
+name: redbubble-workflow
+description: Use when assisting with Redbubble artwork folders in this workspace — brainstorming print-ready ImageGen prompts, writing schema-valid listing.json files, running redbubble_kit.py (inspect, rework, prepare, record, status, export-csv, import-csv), lossless PNG rework without resolution loss, auditing SEO/IP/screening/QA reports, or triaging upload batches without automating Redbubble.com.
+---
+
+# Redbubble Local-Prep Workflow Skill
+
+Use this skill for every Redbubble design-to-upload task in this workspace. Deterministic checks, stray-pixel cleanup, previews, upload sheets, and ledger tracking belong to `redbubble-kit\redbubble_kit.py`; reserve LLM reasoning for creative, visual, SEO, IP/policy, and QA-interpretation steps.
+
+## Hard Policy Rule
+Redbubble's Community and Content Guidelines prohibit uploading, listing, or managing works using bots, scrapers, scripts, or other automated means (violating accounts are permanently disabled).
+- **Never** open `redbubble.com` via browser/Playwright tools, log in, fill upload forms, or save/manage works.
+- Stop at local preparation and hand the user `upload-kit/upload-sheet.html`.
+
+## CLI Reference (run from workspace root; artwork folders live under `ArtWorks\`)
+
+```powershell
+# 1. Whole-workspace queue + tag/collection stats
+python redbubble-kit\redbubble_kit.py status --json --stats
+
+# 2. Fast read-only folder probe (+ optional <=1024px read-only vision preview in upload-kit/)
+python redbubble-kit\redbubble_kit.py inspect "<folder>" --preview
+
+# 2b. Lossless full-resolution PNG rework (clean, center, margin, size, >=300 DPI, preserves color chunks)
+python redbubble-kit\redbubble_kit.py rework "<source.png>" --clean --center --margin 9 --dpi 300 --json
+
+# 3. Validate listing, screen copy, match Copy-Settings template, clean alpha specks, build upload-sheet.html
+python redbubble-kit\redbubble_kit.py prepare "<folder>" --json
+python redbubble-kit\redbubble_kit.py prepare --all --json
+
+# 4. Record a manually published work URL or numeric ID
+python redbubble-kit\redbubble_kit.py record "<folder>" --work "<url-or-id>"
+
+# 5. Spreadsheet batch export / import
+python redbubble-kit\redbubble_kit.py export-csv
+python redbubble-kit\redbubble_kit.py import-csv "<file.csv>" --prepare
+```
+
+Exit codes for `prepare`: `0` = ready, `1` = sheet has errors to fix, `2` = missing folder or listing.
+
+## Files That Govern Decisions
+- `redbubble-kit/listing.schema.json` — Strict JSON Schema for `listing.json` (22 exact product group names, 69 exact `defaultProduct` options, 5 `media` options, plus optional `template` and `translations` for `de`/`fr`/`es`).
+- `redbubble-kit/seller-profile.json` — User's existing Redbubble collections, Copy-Settings `templates`, custom `screening` (`whitelist`/`blacklist`), `staging` preference, and default settings (`defaultProduct`, `media`, `visibility`, `matureContent`, `preferredGroups`).
+- `redbubble-kit/config.json` — Pixel minimums, sticker size cutoffs, image QA thresholds, and local trademark/claim/spam/mature screening lists.
+- `redbubble-kit/chrome-extension/` — Manifest V3 Chrome/Edge Side Panel companion (zero `redbubble.com` permissions or automation).
+- `redbubble-uploads.json` — Published work ledger (blocks duplicate uploads by folder path or source PNG SHA-256 and tracks the 30-works/day limit).
+
+## Standard Procedures
+
+### Creating `listing.json` for a New Folder
+1. Run `inspect "<folder>" --preview` first. Never guess pixel sizes or eligible products.
+2. View the generated `aiPreview` image(s) to describe the visual content accurately and check contrast on dark vs. light backgrounds.
+3. If `listingSource` already exists (`*-redbubble-listing.md` or `listing.json`), do not overwrite unless the user explicitly asks to replace or improve it; run `prepare` directly.
+4. Write `ArtWorks/<slug>/listing.json` matching `redbubble-kit/listing.schema.json` (with `"$schema": "../../redbubble-kit/listing.schema.json"`):
+   - `title`: 4–8 descriptive words; no trademarks, brands, franchises, celebrities, misleading print-material claims (`glitter`, `foil`, `metallic`, etc.), or keyword stuffing.
+   - `description`: 1–3 plain sentences (aim for ≤250 characters).
+   - `tags`: 10–15 unique lowercase search phrases, ≤50 chars each, no product/promo filler (`sticker`, `t-shirt`, `gift`, etc.); main search phrase first.
+   - `mainImage`: highest-res general merchandise file in the folder.
+   - `template` (optional): matching `id` from `sellerProfile.templates`, `"none"` to opt out, or omit to let `prepare` auto-match.
+   - `translations` (optional): include `de`/`fr`/`es` only when requested.
+   - `products`: only groups supported by `eligibleProducts` (or `stickerSizes` for stickers); set `image` only when a second PNG replaces the image for that group (e.g., dedicated sticker file). Set Magnet `off` if sticker image is under 2800×2800 px.
+   - `settings`: valid `defaultProduct`, ≤2 `media` options, `collection` from `sellerProfile.collections` when a natural fit exists (omit if none fits), `visibility: "Anybody (public)"` (or `"Only You (private)"` if staging privately), `matureContent: "No"` (or `"Yes"` if nudity, violence, profanity, weapons, alcohol/drugs appear).
+5. Run `prepare "<folder>" --json`. Fix any listing validation errors and resolve `[Screen HIGH/MEDIUM/LOW]` findings, then re-run.
+6. Return the `upload-kit/upload-sheet.html` path (and note the Chrome Side Panel Companion) plus any image warnings.
+
+### Interpreting `qa-report.json` Warnings
+- **Stray pixels removed (`NOTE`)**: Handled automatically in `upload-kit/*-clean.png`; original PNG untouched. Verify `cut-*.png` looks clean.
+- **`[Screen HIGH]` (`trademark` / `blacklist` / `mature`)**: Remove/rephrase protected brands or blacklisted terms (or set `matureContent: "Yes"` when applicable) and re-run `prepare`.
+- **`[Screen MEDIUM]` (`material-claim`) / `[Screen LOW]` (`product-spam`)**: Remove misleading material claims (`glitter`, `foil`, `metallic`) or product-word tag spam (`sticker`, `t-shirt`, `gift`). For genuine safe false positives, add the term to `screening.whitelist` in `seller-profile.json`.
+- **Description > 250 characters**: Trim to 1–3 concise sentences per Redbubble's Uploading Work guide.
+- **Resolution loss / dropped after rework (`ERROR`)**: The source PNG shrank below dimensions declared in its filename (`*-5000x5000.png`) or below the prior `qa-report.json`, or `listing.json` points at a downscaled `upload-kit/*preview*.png`. Restore the original full-resolution PNG and use `redbubble_kit.py rework` (never edit previews or re-prompt ImageGen for layout fixes).
+- **Off-center (`>3%`) / Tight edge margins (`<1%`)**: Explain that Redbubble's Center buttons center the canvas, not the subject; fix losslessly at 1:1 native pixel resolution using `python redbubble-kit\redbubble_kit.py rework "<original.png>" --clean --center --margin 9 --dpi 300`.
+- **Sticker outline has >1 piece**: Floating elements create detached sticker pieces; advise connecting with a shared keyline or checking Redbubble's cut preview.
+- **Semi-transparent art (`>10%`)**: May print washed-out on garments; advise checking dark-product preview or flattening interior alpha.
+- **Below pixel minimum**: Either disable that product (`status: "off"`) in `listing.json` or provide a higher-resolution PNG.
+- **Collection not in `seller-profile.json`**: Fix spelling in `listing.json` or update `seller-profile.json` after creating the collection on Redbubble.
+- **Already recorded (`ERROR`)**: Do not re-upload unless intentionally replacing/re-publishing.
+
+### Crafting Print-Ready ImageGen Prompts
+Before choosing a new concept, use the [demand research workflow](../../../WORKFLOW.md#research-demand-before-choosing-concepts) and record current evidence in the design brief. For a daily batch, follow [the dated batch guide](../../../DAILY-BATCH.md) and keep research notes in its work area.
+
+Always specify: original concept (no IP), genuine transparent alpha background, ≥9% transparent safety margin on every edge, single continuous silhouette with subtle pale keyline (for die-cut stickers and dark-garment legibility), strong value contrast, no stray dust/shadows/checkerboards/watermarks/unwanted text, square (5000×5000 target) or portrait (3600×4200 target) composition.
