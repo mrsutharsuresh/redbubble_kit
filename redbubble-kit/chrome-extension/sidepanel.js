@@ -169,10 +169,22 @@
         await sleep(80);
       }
     };
+    const clearExistingTagPills = async (el) => {
+      const container = el.closest('[class*="TagEditor_pill-container"]') || el.parentElement;
+      if (!container) return;
+      let safety = 30;
+      while (safety-- > 0) {
+        const delBtn = container.querySelector('[class*="TagEditor_delete-button"]');
+        if (!delBtn) break;
+        delBtn.click();
+        await sleep(25);
+      }
+    };
     const fillTagInput = async (el, tagsList) => {
       if (!tagsList.length) return false;
       const joined = tagsList.join(', ');
       if (el.isContentEditable || el.getAttribute('contenteditable') === 'true') {
+        await clearExistingTagPills(el);
         await fillContentEditableAndEnter(el, joined);
         return true;
       }
