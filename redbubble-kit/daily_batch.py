@@ -20,7 +20,133 @@ from PIL import Image
 COUNT = 30
 SIDE = 5000
 DEFAULT_ROOT = kit.WORKSPACE_ROOT / "DailyBatches"
+CATALOG_PATH = kit.WORKSPACE_ROOT / "artworks-archive" / "visual-catalog.json"
+POD_ASSETS_CATALOG_PATH = kit.WORKSPACE_ROOT.parent / "pod_assets" / "visual-catalog.json"
+DHASH_THRESHOLD = 6
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+
+
+def compute_dhash(path: Path) -> str:
+    """Compute a 64-bit perceptual difference hash (16-char hex) using Pillow."""
+    with Image.open(path) as img:
+        rgba = img.convert("RGBA")
+        bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+        gray = Image.alpha_composite(bg, rgba).convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+        pixels = list(gray.getdata())
+    bits = 0
+    for row in range(8):
+        offset = row * 9
+        for col in range(8):
+            bits = (bits << 1) | (1 if pixels[offset + col] > pixels[offset + col + 1] else 0)
+    return f"{bits:016x}"
+
+
+def hamming_distance(h1: str, h2: str) -> int:
+    return (int(h1, 16) ^ int(h2, 16)).bit_count()
+
+
+def load_visual_catalog() -> dict:
+    for path in (CATALOG_PATH, POD_ASSETS_CATALOG_PATH):
+        if path.is_file():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8-sig"))
+                if isinstance(data, dict) and isinstance(data.get("items"), list):
+                    return data
+            except (OSError, json.JSONDecodeError):
+                pass
+    return {"version": 1, "items": []}
+
+
+def _write_catalog(catalog: dict) -> None:
+    text = json.dumps(catalog, indent=2, ensure_ascii=False) + "\n"
+    CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CATALOG_PATH.write_text(text, encoding="utf-8")
+    if POD_ASSETS_CATALOG_PATH.parent.is_dir():
+        POD_ASSETS_CATALOG_PATH.write_text(text, encoding="utf-8")
+
+
+def update_visual_catalog(date_str: str, folder: Path, entries: list[dict]) -> None:
+    """Upsert finalized artwork visual metadata (description + sha256 + dHash) into both catalog locations."""
+    catalog = load_visual_catalog()
+    existing = [item for item in catalog["items"] if item.get("date") != date_str]
+    for entry in entries:
+        img_path = folder / entry["image"]
+        slug = re.sub(r"^\d+-", "", Path(entry["image"]).stem)
+        existing.append({
+            "date": date_str,
+            "slug": slug,
+            "title": entry["title"],
+            "topic": entry["topic"],
+            "visualDescription": entry.get("visualDescription") or entry["description"],
+            "inDesignText": entry.get("inDesignText", ""),
+            "tags": entry["tags"],
+            "image": entry["image"],
+            "sha256": kit.sha256_file(img_path),
+            "dhash": compute_dhash(img_path),
+        })
+    catalog["items"] = existing
+    _write_catalog(catalog)
+
+
+def sync_catalog_from_batches(batches_root: Path) -> int:
+    """Index all existing dated batches and individual folders under batches_root into visual-catalog.json."""
+    items_by_key: dict[tuple[str, str], dict] = {
+        (item.get("date", ""), item.get("slug", "")): item
+        for item in load_visual_catalog().get("items", [])
+        if item.get("date") and item.get("slug")
+    }
+    if not batches_root.is_dir():
+        return len(items_by_key)
+    for dated_dir in sorted(p for p in batches_root.iterdir() if p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name)):
+        date_str = dated_dir.name
+        plan_path = batches_root / ".work" / date_str / "plan.json"
+        if plan_path.is_file():
+            plan = json.loads(plan_path.read_text(encoding="utf-8-sig"))
+            for entry in plan.get("entries", []):
+                img_path = dated_dir / entry["image"]
+                if not img_path.is_file():
+                    continue
+                slug = re.sub(r"^\d+-", "", Path(entry["image"]).stem)
+                items_by_key[(date_str, slug)] = {
+                    "date": date_str,
+                    "slug": slug,
+                    "title": entry["title"],
+                    "topic": entry["topic"],
+                    "visualDescription": entry.get("visualDescription") or entry["description"],
+                    "inDesignText": entry.get("inDesignText", ""),
+                    "tags": entry["tags"],
+                    "image": entry["image"],
+                    "sha256": kit.sha256_file(img_path),
+                    "dhash": compute_dhash(img_path),
+                }
+            continue
+        for resolved in sorted(dated_dir.glob("*/upload-kit/listing.resolved.json")):
+            art_dir = resolved.parent.parent
+            data = json.loads(resolved.read_text(encoding="utf-8-sig"))
+            img_name = data.get("mainImage") or Path(data.get("uploadFile", "")).name
+            img_path = art_dir / img_name
+            if not img_path.is_file():
+                candidates = sorted(art_dir.glob("*.png"))
+                if not candidates:
+                    continue
+                img_path = candidates[0]
+                img_name = img_path.name
+            slug = data.get("folderName") or art_dir.name
+            items_by_key[(date_str, slug)] = {
+                "date": date_str,
+                "slug": slug,
+                "title": data.get("title", slug),
+                "topic": data.get("title", slug),
+                "visualDescription": data.get("visualDescription") or data.get("description", ""),
+                "inDesignText": data.get("inDesignText", ""),
+                "tags": data.get("tags", []),
+                "image": img_name,
+                "sha256": kit.sha256_file(img_path),
+                "dhash": compute_dhash(img_path),
+            }
+    catalog = {"version": 1, "items": sorted(items_by_key.values(), key=lambda x: (x["date"], x["image"]))}
+    _write_catalog(catalog)
+    return len(catalog["items"])
 
 
 def require(condition: bool, message: str) -> None:
@@ -39,10 +165,20 @@ def _normalize(value: str) -> str:
 
 
 def _collect_existing_works(current_date: str) -> tuple[set[str], set[str], set[str]]:
-    """Collect normalized titles, topics, and image slugs from already created works."""
+    """Collect normalized titles, topics, and image slugs from visual-catalog.json and already created works."""
     titles: set[str] = set()
     topics: set[str] = set()
     slugs: set[str] = set()
+
+    for item in load_visual_catalog().get("items", []):
+        if item.get("date") == current_date:
+            continue
+        if item.get("title"):
+            titles.add(_normalize(item["title"]))
+        if item.get("topic"):
+            topics.add(_normalize(item["topic"]))
+        if item.get("slug"):
+            slugs.add(str(item["slug"]).casefold())
 
     ledger_path = kit.WORKSPACE_ROOT / "redbubble-uploads.json"
     if ledger_path.is_file():
@@ -173,6 +309,7 @@ def load_plan(path: Path, date: str) -> list[dict]:
             "title": entry["title"],
             "description": " ".join(filter(None, [
                 entry["description"],
+                entry.get("visualDescription", ""),
                 entry.get("topic", ""),
                 entry.get("prompt", ""),
                 entry.get("inDesignText", ""),
@@ -200,18 +337,30 @@ def validate_png(path: Path) -> str:
     return kit.sha256_file(path)
 
 
-def validate_images(folder: Path, entries: list[dict], workbook_name: str) -> None:
+def validate_images(folder: Path, entries: list[dict], workbook_name: str, current_date: str = "") -> None:
     names = {entry["image"] for entry in entries}
     actual = {item.name for item in folder.iterdir()}
     require(not (names - actual), f"Missing images: {', '.join(sorted(names - actual))}")
     extras = actual - names - {workbook_name}
     require(not extras, f"Unexpected items in delivery: {', '.join(sorted(extras))}")
+    catalog_items = [item for item in load_visual_catalog().get("items", [])
+                     if item.get("date") != current_date and item.get("dhash")]
     hashes: set[str] = set()
+    batch_dhashes: list[tuple[str, str]] = []
     for entry in entries:
         image = entry["image"]
-        digest = validate_png(folder / image)
+        img_path = folder / image
+        digest = validate_png(img_path)
         require(digest not in hashes, f"Duplicate PNG content: {image}")
         hashes.add(digest)
+        dhash = compute_dhash(img_path)
+        for prev_img, prev_hash in batch_dhashes:
+            require(hamming_distance(dhash, prev_hash) > DHASH_THRESHOLD,
+                    f"Near-duplicate visual in batch: {image} is too similar to {prev_img}")
+        for item in catalog_items:
+            require(hamming_distance(dhash, item["dhash"]) > DHASH_THRESHOLD,
+                    f"Near-duplicate visual in visual-catalog.json: {image} matches {item.get('date')}/{item.get('image')}")
+        batch_dhashes.append((image, dhash))
 
 
 def workbook_rows(workbook: Path) -> list[list[str]]:
@@ -284,13 +433,23 @@ def write_workbook(args, state: Path, final: Path, date: str, entries: list[dict
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("date")
+    parser.add_argument("date", nargs="?")
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--check-plan", action="store_true")
+    parser.add_argument("--sync-catalog", action="store_true")
     parser.add_argument("--node", type=Path)
     parser.add_argument("--node-modules", type=Path)
     args = parser.parse_args()
     try:
+        if args.sync_catalog:
+            batches_root = args.root.resolve()
+            if not batches_root.is_dir() and (kit.WORKSPACE_ROOT.parent / "pod_assets" / "DailyBatches").is_dir():
+                batches_root = (kit.WORKSPACE_ROOT.parent / "pod_assets" / "DailyBatches").resolve()
+            count = sync_catalog_from_batches(batches_root)
+            print(json.dumps({"synced": count, "catalog": str(CATALOG_PATH),
+                              "podAssetsCatalog": str(POD_ASSETS_CATALOG_PATH)}, ensure_ascii=False))
+            return 0
+        require(bool(args.date), "Pass a batch date (YYYY-MM-DD) or --sync-catalog.")
         date = parse_date(args.date)
         root = args.root.resolve()
         final = root / args.date
@@ -305,13 +464,15 @@ def main() -> int:
                               "folder": str(folder), "completeFolderExists": final.exists()}, ensure_ascii=False))
             return 0
         if final.exists():
-            validate_images(final, entries, workbook_name)
+            validate_images(final, entries, workbook_name, args.date)
             validate_workbook(final / workbook_name, final, date, entries)
+            update_visual_catalog(args.date, final, entries)
         else:
-            validate_images(staging, entries, workbook_name)
+            validate_images(staging, entries, workbook_name, args.date)
             write_workbook(args, state, final, args.date, entries, staging / workbook_name)
             require(not final.exists(), f"Batch folder appeared during preparation: {final}")
             staging.rename(final)
+            update_visual_catalog(args.date, final, entries)
         print(json.dumps({"date": args.date, "pngs": COUNT, "rows": COUNT, "folder": str(final),
                           "workbook": str(final / workbook_name)}, ensure_ascii=False))
         return 0
