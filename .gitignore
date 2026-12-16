@@ -1,5 +1,7 @@
-# Archive source
+# Archive source & artwork assets (stored in pod_assets)
 Redbubble-uploads.zip
+DailyBatches/
+ArtWorks/
 
 # Python
 __pycache__/
