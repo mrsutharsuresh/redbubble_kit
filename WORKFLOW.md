@@ -28,6 +28,19 @@ For example, if a book-themed query rises around a gift-giving season while rela
 
 Use public research pages, official exports or authorized access under each provider's terms. Redbubble marketplace checks in this workflow use user-supplied manual observations. [Redbubble community guidelines](https://help.redbubble.com/hc/en-us/articles/202270929-Community-and-Content-Guidelines), [Google Terms of Service](https://policies.google.com/terms), [Pinterest Terms of Service](https://policy.pinterest.com/en/terms-of-service).
 
+## IP, Design & Text Clearance, Duplicate Guard, and Fan Art Program
+
+1. **Copyright & trademark clearance on both the artwork and any text inside the design:**
+   - **Visual artwork:** Never include copyrighted characters, recognizable silhouettes, mascots, logos, trade dress, album/movie posters, or celebrity likenesses—unless confirmed under Redbubble's official Fan Art Program (step 3 below).
+   - **Text rendered inside the design:** Treat every word, quote, slogan, or typography inside the PNG as a trademark/copyright surface. Do not render trademarked catchphrases, song lyrics, movie quotes, brand names, or stylized brand marks. Check any non-generic phrase on `tmsearch.uspto.gov` and record `inDesignText` in `brief.md` or `plan.json` so `daily_batch.py` screens it alongside metadata.
+2. **Avoid duplicates across already created works:**
+   - Before generating new artwork or finalizing a batch, check `redbubble-uploads.json`, existing `ArtWorks/*/listing.json` folders, and prior `DailyBatches/` (including `../pod_assets/DailyBatches/`) for overlapping titles, topics, concepts, or image slugs.
+   - `daily_batch.py --check-plan` automatically blocks `plan.json` entries whose `title`, `topic`, or `image` slug duplicates any previously created work across those locations.
+3. **POD Fan Art Programs (live-validated partner IPs only):**
+   - Designs based on movies, TV shows, games, comics, or studios are **prohibited by default** unless you **validate live before starting the run** that the IP is currently active in the target POD's official Fan Art Program (e.g., [Redbubble Current Brand Partnerships](https://help.redbubble.com/hc/en-us/articles/360000938143-Fan-Art) or TeePublic's Fan Art Program).
+   - **Platform exclusivity:** Redbubble Fan Art licenses cover **Redbubble only**; TeePublic Fan Art licenses cover **TeePublic only**. Amazon Merch on Demand (invite-only *Merch Collabs*), Society6, Threadless, Zazzle, and Printful/Printify do **not** allow open fan art uploads—never cross-post licensed fan art to other PODs or external stores.
+   - **Record & follow brand rules:** Record `platform`, `partner`, `verifiedDate`, `verifiedUrl`, `requiredTags`, and any required `legalLine` in `brief.md` / `research.md` (or `"fanArt": { "platform": "redbubble", "partner": "...", "confirmed": true, "verifiedDate": "YYYY-MM-DD", "requiredTags": [...] }` in `plan.json`). Create 100% original fan-made artwork (no screenshots, traced official art, unapproved logos, or cross-IP mashups), include any required `legalLine` in the design, and only whitelist confirmed partner terms in `seller-profile.json` after live verification.
+
 ## End-to-End Pipeline for Individual Designs
 
 ```text

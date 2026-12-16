@@ -34,6 +34,79 @@ def parse_date(value: str) -> dt.date:
     return date
 
 
+def _normalize(value: str) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
+def _collect_existing_works(current_date: str) -> tuple[set[str], set[str], set[str]]:
+    """Collect normalized titles, topics, and image slugs from already created works."""
+    titles: set[str] = set()
+    topics: set[str] = set()
+    slugs: set[str] = set()
+
+    ledger_path = kit.WORKSPACE_ROOT / "redbubble-uploads.json"
+    if ledger_path.is_file():
+        try:
+            ledger = json.loads(ledger_path.read_text(encoding="utf-8-sig"))
+            for w in ledger.get("works", []):
+                if w.get("title"):
+                    titles.add(_normalize(w["title"]))
+                if w.get("mainImage"):
+                    slugs.add(re.sub(r"^\d+-", "", Path(w["mainImage"]).stem).casefold())
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    artworks_dir = kit.WORKSPACE_ROOT / "ArtWorks"
+    if artworks_dir.is_dir():
+        for listing_path in artworks_dir.glob("*/listing.json"):
+            try:
+                data = json.loads(listing_path.read_text(encoding="utf-8-sig"))
+                if data.get("title"):
+                    titles.add(_normalize(data["title"]))
+            except (OSError, json.JSONDecodeError):
+                pass
+            slugs.add(listing_path.parent.name.casefold())
+
+    batch_roots = [DEFAULT_ROOT]
+    pod_assets_batches = kit.WORKSPACE_ROOT.parent / "pod_assets" / "DailyBatches"
+    if pod_assets_batches.is_dir() and pod_assets_batches.resolve() != DEFAULT_ROOT.resolve():
+        batch_roots.append(pod_assets_batches)
+
+    for root in batch_roots:
+        if not root.is_dir():
+            continue
+        for plan_file in root.glob(".work/*/plan.json"):
+            if plan_file.parent.name == current_date:
+                continue
+            try:
+                old_plan = json.loads(plan_file.read_text(encoding="utf-8-sig"))
+                for item in old_plan.get("entries", []):
+                    if item.get("title"):
+                        titles.add(_normalize(item["title"]))
+                    if item.get("topic"):
+                        topics.add(_normalize(item["topic"]))
+                    if item.get("image"):
+                        slugs.add(re.sub(r"^\d+-", "", Path(item["image"]).stem).casefold())
+            except (OSError, json.JSONDecodeError):
+                pass
+        for xlsx_file in root.glob("*/redbubble-listings-*.xlsx"):
+            if xlsx_file.parent.name == current_date:
+                continue
+            try:
+                for row in workbook_rows(xlsx_file):
+                    if len(row) >= 6:
+                        if row[1]:
+                            topics.add(_normalize(row[1]))
+                        if row[2]:
+                            titles.add(_normalize(row[2]))
+                        if row[5]:
+                            slugs.add(re.sub(r"^\d+-", "", Path(row[5]).stem).casefold())
+            except (OSError, zipfile.BadZipFile, ET.ParseError):
+                pass
+
+    return titles, topics, slugs
+
+
 def load_plan(path: Path, date: str) -> list[dict]:
     plan = json.loads(path.read_text(encoding="utf-8-sig"))
     require(isinstance(plan, dict) and plan.get("date") == date, "Plan date does not match its folder.")
@@ -41,6 +114,7 @@ def load_plan(path: Path, date: str) -> list[dict]:
     require(isinstance(entries, list) and len(entries) == COUNT, f"Plan must contain exactly {COUNT} entries.")
     config = kit.load_config()
     profile = kit.load_profile(kit.DEFAULT_PROFILE)
+    prior_titles, prior_topics, prior_slugs = _collect_existing_works(date)
     used: dict[str, set[str]] = {key: set() for key in ("topic", "title", "description", "image", "prompt")}
     for index, entry in enumerate(entries, 1):
         require(isinstance(entry, dict), f"Entry {index} must be an object.")
@@ -48,11 +122,18 @@ def load_plan(path: Path, date: str) -> list[dict]:
             value = entry.get(key)
             require(isinstance(value, str) and value.strip() == value and bool(value),
                     f"Entry {index} requires a nonblank {key}.")
-            normal = " ".join(value.split()).casefold()
+            normal = _normalize(value)
             require(normal not in seen, f"Entry {index} duplicates another {key}.")
             seen.add(normal)
         require(re.fullmatch(rf"{index:02d}-[a-z0-9]+(?:-[a-z0-9]+)*\.png", entry["image"]) is not None
                 and len(entry["image"]) <= 78, f"Entry {index} needs a numbered, plain PNG filename.")
+        entry_slug = re.sub(r"^\d+-", "", Path(entry["image"]).stem).casefold()
+        require(_normalize(entry["title"]) not in prior_titles,
+                f"Entry {index} title duplicates an already created work.")
+        require(_normalize(entry["topic"]) not in prior_topics,
+                f"Entry {index} topic duplicates an already created work.")
+        require(entry_slug not in prior_slugs,
+                f"Entry {index} image slug '{entry_slug}' duplicates an already created work.")
         require(len(entry["title"]) <= 100 and len(entry["description"]) <= 250,
                 f"Entry {index} title or description is too long.")
         tags = entry.get("tags")
@@ -60,7 +141,45 @@ def load_plan(path: Path, date: str) -> list[dict]:
                 and all(isinstance(tag, str) and tag.strip() == tag and 1 <= len(tag) <= 50 and "," not in tag
                         for tag in tags), f"Entry {index} needs 1–15 tags, up to 50 characters each.")
         require(len({tag.casefold() for tag in tags}) == len(tags), f"Entry {index} has duplicate tags.")
-        screen = kit.screen_listing(entry, config, profile, kit.Report())
+
+        fan_art = entry.get("fanArt")
+        if fan_art is not None:
+            require(isinstance(fan_art, dict) and fan_art.get("confirmed") is True,
+                    f"Entry {index} fanArt must set confirmed: true after verifying the live POD Fan Art Program.")
+            platform = str(fan_art.get("platform", "redbubble")).strip().casefold()
+            require(platform in {"redbubble", "teepublic"},
+                    f"Entry {index} fanArt.platform must be 'redbubble' or 'teepublic' (other PODs do not allow open fan art).")
+            partner = fan_art.get("partner")
+            require(isinstance(partner, str) and bool(partner.strip()),
+                    f"Entry {index} fanArt requires a nonblank partner name.")
+            verified_date = fan_art.get("verifiedDate")
+            require(isinstance(verified_date, str) and bool(verified_date.strip()),
+                    f"Entry {index} fanArt requires verifiedDate (YYYY-MM-DD) confirming the program is live.")
+            parse_date(verified_date.strip())
+            req_tags = fan_art.get("requiredTags", [])
+            require(isinstance(req_tags, list) and all(isinstance(t, str) and t.strip() for t in req_tags),
+                    f"Entry {index} fanArt.requiredTags must be a list of nonblank strings.")
+            tag_set = {t.casefold() for t in tags}
+            missing_req = [t for t in req_tags if t.strip().casefold() not in tag_set]
+            require(not missing_req,
+                    f"Entry {index} fanArt is missing required partner tag(s): {', '.join(missing_req)}")
+            legal_line = fan_art.get("legalLine")
+            if isinstance(legal_line, str) and legal_line.strip():
+                in_design = str(entry.get("inDesignText", ""))
+                require(legal_line.strip().casefold() in in_design.casefold(),
+                        f"Entry {index} fanArt requires legalLine in inDesignText.")
+
+        screen_payload = {
+            "title": entry["title"],
+            "description": " ".join(filter(None, [
+                entry["description"],
+                entry.get("topic", ""),
+                entry.get("prompt", ""),
+                entry.get("inDesignText", ""),
+            ])),
+            "tags": tags,
+        }
+        screen = kit.screen_listing(screen_payload, config, profile, kit.Report())
         hits = ", ".join(f"{hit['term']} ({hit['category']})" for hit in screen["matches"])
         require(not hits, f"Entry {index} has local screening hits: {hits}")
     return entries

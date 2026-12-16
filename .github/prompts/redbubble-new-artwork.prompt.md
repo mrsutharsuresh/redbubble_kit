@@ -6,8 +6,10 @@ agent: agent
 Turn the user's artwork idea into a clean, print-ready Redbubble design brief and ImageGen prompt, then scaffold the folder.
 
 1. Read [seller-profile.json](../../redbubble-kit/seller-profile.json) to check existing collections and default product preferences. Follow the [demand research workflow](../../WORKFLOW.md#research-demand-before-choosing-concepts) before choosing a concept.
-2. Check the concept for IP/trademark/guideline safety:
-   - Keep everything 100% original (no copyrighted characters, logos, brands, celebrities, or trademarked phrases).
+2. Check the concept for duplicates and IP/trademark/guideline safety:
+   - Check `redbubble-uploads.json`, `ArtWorks/`, and prior `DailyBatches/` (including `../pod_assets/DailyBatches/`) to avoid duplicating already created works.
+   - Keep both the visual artwork and any text rendered inside the PNG free of copyrighted characters, logos, brands, celebrities, song/movie quotes, and trademarked slogans (check non-generic phrases on `tmsearch.uspto.gov`).
+   - **Live POD Fan Art Program gate:** If the user asks for a movie, game, comic, or studio IP, **validate live first** that the partner program is currently active on the target POD (`Redbubble` or `TeePublic` only; never cross-post to Amazon Merch, Society6, Threadless, Zazzle, or Printful/Printify). Record `platform`, `partner`, `verifiedDate`, `verifiedUrl`, brand rules, required official tags, and any `legalLine` in `brief.md` (otherwise reject unpartnered/inactive IP).
    - Flag if the concept would require Mature Content = `Yes`.
 3. Propose:
    - A short kebab-case folder slug (e.g., `retro-ski-cat`).
