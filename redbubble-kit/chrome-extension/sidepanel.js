@@ -7,6 +7,18 @@
   const LANG_NAMES = { de: 'Deutsch (DE)', fr: 'Français (FR)', es: 'Español (ES)' };
   const DAILY_LIMIT = 30;
   const EXCEL_QUEUE_KEY = 'rbcomp:active-excel:v1';
+  const PREFS_KEY = 'rbcomp:upload-prefs:v1';
+  const MEDIA_OPTIONS = [
+    'Photography',
+    'Design & Illustration',
+    'Painting & Mixed Media',
+    'Drawing',
+    'Digital Art',
+  ];
+  const DEFAULT_COLLECTIONS = [
+    'Christmas', 'Crypto', 'Election Time', 'Halloween', 'india',
+    'Patterns', 'PizzaLover', 'Tea Time', 'Valentine', 'Wise Quotes',
+  ];
 
   let works = [];
   let ledger = null;
@@ -17,6 +29,23 @@
   let excelQueue = null;
   let queueWrites = Promise.resolve();
   let loadedImageFiles = new Map();
+  let uploadPrefs = {
+    availableCollections: [...DEFAULT_COLLECTIONS],
+    selectedCollections: [],
+    media: ['Design & Illustration', 'Digital Art'],
+    defaultProduct: 'Optimized (recommended)',
+    visibility: 'Anybody (public)',
+    matureContent: 'No',
+    agreeRights: true,
+    templateUrl: NEW_WORK_URL,
+  };
+  let assistiveQueue = {
+    active: false,
+    tabId: null,
+    phase: 'idle',
+    statusText: '',
+    isError: false,
+  };
 
   const els = {
     quotaBadge: document.getElementById('quota-badge'),
@@ -368,43 +397,142 @@
     if (colorFilled) filled.push(`Colour (${bgColor})`);
 
     if (data.settings) {
-      const vis = String(data.settings.visibility || '').toLowerCase();
+      const setCheckbox = (cb, wantChecked) => {
+        if (!cb || cb.disabled) return false;
+        if (cb.checked !== wantChecked) {
+          cb.click();
+          if (cb.checked !== wantChecked) {
+            cb.checked = wantChecked;
+            cb.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          return true;
+        }
+        return false;
+      };
+      const labelTextFor = (cb) => {
+        if (cb.id) {
+          const explicit = document.querySelector(`label[for="${CSS.escape(cb.id)}"]`);
+          if (explicit) return explicit.textContent.trim();
+        }
+        const wrapped = cb.closest('label');
+        if (wrapped) return wrapped.textContent.trim();
+        return (cb.parentElement ? cb.parentElement.textContent : '').trim();
+      };
+
+      const vis = String(data.settings.visibility || 'Anybody (public)').toLowerCase();
       if (vis) {
         const isPrivate = vis.includes('only you') || vis.includes('private');
-        const visEl = document.querySelector(
+        let visEl = document.querySelector(
           isPrivate
             ? '#work_hidden_true, input[name="work[hidden]"][value="true"]'
             : '#work_hidden_false, input[name="work[hidden]"][value="false"]'
         );
-        if (visEl && !visEl.checked) { visEl.click(); filled.push('Visibility'); }
+        if (!visEl) {
+          const targetLbl = [...document.querySelectorAll('label')].find((l) =>
+            l.textContent.trim().toLowerCase().includes(isPrivate ? 'only you' : 'anybody')
+          );
+          if (targetLbl) {
+            visEl = (targetLbl.htmlFor && document.getElementById(targetLbl.htmlFor))
+              || targetLbl.querySelector('input[type="radio"]');
+          }
+        }
+        if (visEl) {
+          if (!visEl.checked) visEl.click();
+          filled.push(isPrivate ? 'Private' : 'Public');
+        }
       }
 
-      const mature = String(data.settings.matureContent || '').toLowerCase();
+      const mature = String(data.settings.matureContent || 'No').toLowerCase();
       if (mature) {
         const isMature = mature === 'yes' || mature === 'true';
-        const matEl = document.querySelector(
+        let matEl = document.querySelector(
           isMature
             ? '#work_safe_for_work_false, input[name="work[safe_for_work]"][value="false"]'
             : '#work_safe_for_work_true, input[name="work[safe_for_work]"][value="true"]'
         );
-        if (matEl && !matEl.checked) { matEl.click(); filled.push('Mature content'); }
+        if (!matEl) {
+          const radios = [...document.querySelectorAll('input[type="radio"]')].filter((r) => {
+            const containerTxt = (r.closest('section, div, fieldset')?.textContent || '').toLowerCase();
+            return containerTxt.includes('mature content');
+          });
+          matEl = radios.find((r) => labelTextFor(r).toLowerCase() === (isMature ? 'yes' : 'no'));
+        }
+        if (matEl) {
+          if (!matEl.checked) matEl.click();
+          filled.push(`Mature: ${isMature ? 'Yes' : 'No'}`);
+        }
+      }
+
+      if (data.settings.defaultProduct) {
+        const wantProd = String(data.settings.defaultProduct).trim().toLowerCase();
+        const prodSel = document.querySelector('#work_default_product, select[name*="default_product" i], select[id*="default_product" i]')
+          || [...document.querySelectorAll('select')].find((s) =>
+            (s.closest('div, section')?.textContent || '').toLowerCase().includes('default product')
+          );
+        if (prodSel) {
+          const opt = [...prodSel.options].find((o) => {
+            const txt = o.textContent.trim().toLowerCase();
+            return txt === wantProd || txt.startsWith(wantProd) || (wantProd === 'optimized (recommended)' && txt.includes('optimized'));
+          });
+          if (opt && prodSel.value !== opt.value) {
+            prodSel.value = opt.value;
+            prodSel.dispatchEvent(new Event('change', { bubbles: true }));
+            filled.push('Default product');
+          }
+        }
       }
 
       if (Array.isArray(data.settings.media) && data.settings.media.length) {
-        const labels = [...document.querySelectorAll('label')];
+        const wantMedia = new Set(data.settings.media.map((m) => String(m || '').trim().toLowerCase()).filter(Boolean));
+        const allMediaNames = new Set([
+          'photography', 'design & illustration', 'painting & mixed media', 'drawing', 'digital art',
+        ]);
         let mediaCount = 0;
-        for (const m of data.settings.media) {
-          const target = String(m || '').trim().toLowerCase();
-          if (!target) continue;
-          const lbl = labels.find((l) => l.textContent.trim().toLowerCase() === target);
-          if (!lbl) continue;
-          const cb = (lbl.htmlFor && document.getElementById(lbl.htmlFor)) || lbl.querySelector('input[type="checkbox"]');
-          if (cb && cb.type === 'checkbox') {
-            if (!cb.checked) cb.click();
-            mediaCount += 1;
-          }
+        for (const cb of document.querySelectorAll('input[type="checkbox"]')) {
+          const lblTxt = labelTextFor(cb).toLowerCase();
+          if (!allMediaNames.has(lblTxt)) continue;
+          const shouldCheck = wantMedia.has(lblTxt);
+          setCheckbox(cb, shouldCheck);
+          if (shouldCheck && cb.checked) mediaCount += 1;
         }
         if (mediaCount) filled.push(`Media (${mediaCount})`);
+      }
+
+      const wantCollections = Array.isArray(data.settings.collections)
+        ? data.settings.collections.map((c) => String(c || '').trim().toLowerCase()).filter(Boolean)
+        : (data.settings.collection ? [String(data.settings.collection).trim().toLowerCase()] : []);
+      if (wantCollections.length || data.settings.syncCollections) {
+        const wantSet = new Set(wantCollections);
+        let colBoxes = [...document.querySelectorAll('input[type="checkbox"][name*="collection" i], input[type="checkbox"][id*="collection" i]')];
+        if (!colBoxes.length) {
+          const colContainer = [...document.querySelectorAll('section, div, fieldset')].find((el) => {
+            const h = el.querySelector('h1, h2, h3, h4, strong, label');
+            return h && /^\s*collections\s*$/i.test(h.textContent || '');
+          });
+          if (colContainer) colBoxes = [...colContainer.querySelectorAll('input[type="checkbox"]')];
+        }
+        let colCount = 0;
+        for (const cb of colBoxes) {
+          const lblTxt = labelTextFor(cb).toLowerCase();
+          if (!lblTxt) continue;
+          const shouldCheck = wantSet.has(lblTxt);
+          if (shouldCheck || data.settings.syncCollections) {
+            setCheckbox(cb, shouldCheck);
+          }
+          if (shouldCheck && cb.checked) colCount += 1;
+        }
+        if (colCount) filled.push(`Collections (${colCount})`);
+      }
+
+      if (data.settings.agreeRights !== false) {
+        const agreeCb = document.querySelector('input[type="checkbox"][id*="rights" i], input[type="checkbox"][name*="rights" i], input[type="checkbox"][id*="agreement" i]')
+          || [...document.querySelectorAll('input[type="checkbox"]')].find((cb) =>
+            labelTextFor(cb).toLowerCase().includes('redbubble user agreement')
+          );
+        if (agreeCb) {
+          setCheckbox(agreeCb, true);
+          if (agreeCb.checked) filled.push('Agreement');
+        }
       }
     }
 
@@ -458,6 +586,166 @@
     } catch (err) {
       return { ok: false, message: err?.message || 'Autofill failed on this tab.' };
     }
+  }
+
+  async function fetchRedbubbleCollections() {
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.scripting) {
+      return { ok: false, message: 'Requires running inside the Chrome/Edge extension.' };
+    }
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab || !tab.id || !tab.url || !/^https:\/\/(www\.)?redbubble\.com\//i.test(tab.url)) {
+        return { ok: false, message: 'Switch to a redbubble.com upload or duplicate tab first.' };
+      }
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        world: 'MAIN',
+        func: () => {
+          const labelTextFor = (cb) => {
+            if (cb.id) {
+              const explicit = document.querySelector(`label[for="${CSS.escape(cb.id)}"]`);
+              if (explicit) return explicit.textContent.trim();
+            }
+            const wrapped = cb.closest('label');
+            if (wrapped) return wrapped.textContent.trim();
+            return (cb.parentElement ? cb.parentElement.textContent : '').trim();
+          };
+          let colBoxes = [...document.querySelectorAll('input[type="checkbox"][name*="collection" i], input[type="checkbox"][id*="collection" i]')];
+          if (!colBoxes.length) {
+            const colContainer = [...document.querySelectorAll('section, div, fieldset')].find((el) => {
+              const hd = el.querySelector('h1, h2, h3, h4, strong, label');
+              return hd && /^\s*collections\s*$/i.test(hd.textContent || '');
+            });
+            if (colContainer) colBoxes = [...colContainer.querySelectorAll('input[type="checkbox"]')];
+          }
+          const collections = [];
+          const checked = [];
+          const seen = new Set();
+          for (const cb of colBoxes) {
+            const name = labelTextFor(cb);
+            if (!name || seen.has(name.toLowerCase())) continue;
+            seen.add(name.toLowerCase());
+            collections.push(name);
+            if (cb.checked) checked.push(name);
+          }
+          return { collections, checked };
+        },
+      });
+      const res = results && results[0] && results[0].result;
+      if (!res || !res.collections || !res.collections.length) {
+        return { ok: false, message: 'No collections found on this Redbubble page.' };
+      }
+      uploadPrefs.availableCollections = res.collections;
+      if (!uploadPrefs.selectedCollections.length && res.checked.length) {
+        uploadPrefs.selectedCollections = res.checked;
+      }
+      await saveState(PREFS_KEY, uploadPrefs);
+      return { ok: true, collections: res.collections, message: `Fetched ${res.collections.length} collection(s).` };
+    } catch (err) {
+      return { ok: false, message: err?.message || 'Could not fetch collections.' };
+    }
+  }
+
+  function buildUploadOptionsCard(statusEl, onChange) {
+    const fetchStatus = h('span', { className: 'muted' });
+    const fetchBtn = h('button', { type: 'button', className: 'btn small' }, 'Fetch collections');
+    const colChipsWrap = h('div', { className: 'chips' });
+
+    const renderCollectionChips = () => {
+      colChipsWrap.textContent = '';
+      const selected = new Set(uploadPrefs.selectedCollections.map((c) => c.toLowerCase()));
+      for (const name of uploadPrefs.availableCollections) {
+        const active = selected.has(name.toLowerCase());
+        const chip = h('button', {
+          type: 'button',
+          className: `chip${active ? ' used' : ''}`,
+          onclick: () => {
+            const idx = uploadPrefs.selectedCollections.findIndex((c) => c.toLowerCase() === name.toLowerCase());
+            if (idx >= 0) uploadPrefs.selectedCollections.splice(idx, 1);
+            else uploadPrefs.selectedCollections.push(name);
+            saveState(PREFS_KEY, uploadPrefs);
+            renderCollectionChips();
+            if (onChange) onChange();
+          },
+        }, name);
+        colChipsWrap.appendChild(chip);
+      }
+    };
+    renderCollectionChips();
+
+    fetchBtn.addEventListener('click', async () => {
+      fetchBtn.disabled = true;
+      fetchBtn.textContent = 'Fetching…';
+      const res = await fetchRedbubbleCollections();
+      fetchBtn.disabled = false;
+      fetchBtn.textContent = 'Fetch collections';
+      fetchStatus.textContent = res.message;
+      if (res.ok) renderCollectionChips();
+    });
+
+    const mediaChipsWrap = h('div', { className: 'chips' });
+    const renderMediaChips = () => {
+      mediaChipsWrap.textContent = '';
+      const selected = new Set(uploadPrefs.media.map((m) => m.toLowerCase()));
+      for (const m of MEDIA_OPTIONS) {
+        const active = selected.has(m.toLowerCase());
+        const chip = h('button', {
+          type: 'button',
+          className: `chip${active ? ' used' : ''}`,
+          onclick: () => {
+            const idx = uploadPrefs.media.findIndex((x) => x.toLowerCase() === m.toLowerCase());
+            if (idx >= 0) {
+              uploadPrefs.media.splice(idx, 1);
+            } else {
+              if (uploadPrefs.media.length >= 2) uploadPrefs.media.shift();
+              uploadPrefs.media.push(m);
+            }
+            saveState(PREFS_KEY, uploadPrefs);
+            renderMediaChips();
+            if (onChange) onChange();
+          },
+        }, m);
+        mediaChipsWrap.appendChild(chip);
+      }
+    };
+    renderMediaChips();
+
+    const makePrefToggle = (label, checked, onToggle) => {
+      const cb = h('input', { type: 'checkbox' });
+      cb.checked = checked;
+      cb.addEventListener('change', () => {
+        onToggle(cb.checked);
+        saveState(PREFS_KEY, uploadPrefs);
+        if (onChange) onChange();
+      });
+      return h('label', { className: 'toggle-inline' }, cb, label);
+    };
+
+    return h('section', { className: 'card' },
+      h('div', { className: 'field-head' },
+        h('strong', {}, 'Auto-click settings'),
+        h('span', { className: 'muted' }, 'Applied on Autofill page')),
+      h('div', { className: 'field' },
+        h('div', { className: 'field-head' }, h('span', { className: 'muted' }, 'Media (up to 2)')),
+        mediaChipsWrap),
+      h('div', { className: 'field' },
+        h('div', { className: 'field-head' },
+          h('span', { className: 'muted' }, `Collections (${uploadPrefs.selectedCollections.length} selected)`),
+          fetchBtn),
+        fetchStatus,
+        colChipsWrap),
+      h('div', { className: 'field' },
+        h('div', { className: 'btn-row' },
+          makePrefToggle('Public (Anybody)', uploadPrefs.visibility === 'Anybody (public)', (on) => {
+            uploadPrefs.visibility = on ? 'Anybody (public)' : 'Only You (private)';
+          }),
+          makePrefToggle('Mature: No', uploadPrefs.matureContent === 'No', (on) => {
+            uploadPrefs.matureContent = on ? 'No' : 'Yes';
+          }),
+          makePrefToggle('Agree user agreement', uploadPrefs.agreeRights !== false, (on) => {
+            uploadPrefs.agreeRights = on;
+          })))
+    );
   }
 
   function makeAutofillBtn(getPayload, statusEl, onSuccess = null) {
@@ -853,6 +1141,118 @@
     selectWorkbookWork(activeId);
   }
 
+  function buildWorkbookPayload(work) {
+    const row = work.row;
+    const displayPath = row.relativePath || row.image;
+    const matchedImageFile = loadedImageFiles.get(displayPath) || loadedImageFiles.get(row.image) || null;
+    return {
+      title: row.title,
+      tags: row.tags,
+      description: row.description,
+      backgroundColor: '#000000',
+      imageFile: matchedImageFile,
+      settings: {
+        media: uploadPrefs.media,
+        collections: uploadPrefs.selectedCollections,
+        syncCollections: true,
+        defaultProduct: uploadPrefs.defaultProduct,
+        visibility: uploadPrefs.visibility,
+        matureContent: uploadPrefs.matureContent,
+        agreeRights: uploadPrefs.agreeRights,
+      },
+    };
+  }
+
+  function stopAssistiveQueue(msg = '', isError = false) {
+    assistiveQueue = { active: false, tabId: null, phase: 'idle', statusText: msg, isError };
+    if (excelQueue && activeId) renderSelected();
+  }
+
+  async function startAssistiveQueue() {
+    if (!excelQueue || !activeId) return;
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.scripting) {
+      stopAssistiveQueue('Assistive queue requires running inside the Chrome/Edge extension.', true);
+      return;
+    }
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.id || !tab.url || !/^https:\/\/(www\.)?redbubble\.com\//i.test(tab.url)) {
+      stopAssistiveQueue('Switch to your Redbubble upload or /duplicate tab first.', true);
+      return;
+    }
+    if (/(\/portfolio\/images\/new\b|\/duplicate\b)/i.test(tab.url)) {
+      uploadPrefs.templateUrl = tab.url;
+      saveState(PREFS_KEY, uploadPrefs);
+    }
+    const current = works.find((w) => w.id === activeId);
+    if (!current) return;
+    assistiveQueue = {
+      active: true,
+      tabId: tab.id,
+      phase: 'waiting_save',
+      statusText: `Autofilling #${current.number}…`,
+      isError: false,
+    };
+    renderSelected();
+    const res = await autofillActiveTab(buildWorkbookPayload(current));
+    if (!assistiveQueue.active) return;
+    assistiveQueue.statusText = res.ok
+      ? `Autofilled #${current.number} (${res.filled.join(', ')}). Review & click Save work.`
+      : res.message;
+    assistiveQueue.isError = !res.ok;
+    renderSelected();
+  }
+
+  if (typeof chrome !== 'undefined' && chrome.tabs && chrome.tabs.onUpdated) {
+    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+      if (!assistiveQueue.active || tabId !== assistiveQueue.tabId || !excelQueue) return;
+      const url = changeInfo.url || tab?.url || '';
+      if (assistiveQueue.phase === 'waiting_save') {
+        const isPostSave = /^https:\/\/(www\.)?redbubble\.com\//i.test(url)
+          && !/\/portfolio\/images\/new\b/i.test(url)
+          && !/\/duplicate\b/i.test(url)
+          && /(\/shop\/ap\/\d+|\/portfolio\/images\/\d+\/edit|\/portfolio\/manage_works|\/studio\/)/i.test(url);
+        if (!isPostSave) return;
+        const justSavedId = activeId;
+        if (justSavedId && !excelQueue.uploaded.has(justSavedId)) {
+          markWorkbookWork(justSavedId);
+        }
+        const nextWork = works.find((w) => w.id === activeId && !excelQueue.uploaded.has(w.id));
+        if (!nextWork) {
+          stopAssistiveQueue('All listings in this queue are marked uploaded!');
+          return;
+        }
+        assistiveQueue.phase = 'waiting_next_load';
+        assistiveQueue.statusText = `Saved! Opening template for #${nextWork.number}…`;
+        assistiveQueue.isError = false;
+        renderSelected();
+        const targetUrl = uploadPrefs.templateUrl || NEW_WORK_URL;
+        chrome.tabs.update(tabId, { url: targetUrl });
+      } else if (assistiveQueue.phase === 'waiting_next_load') {
+        const onUploader = /^https:\/\/(www\.)?redbubble\.com\/.*(\/portfolio\/images\/new\b|\/duplicate\b)/i.test(url);
+        if (!onUploader || changeInfo.status !== 'complete') return;
+        assistiveQueue.phase = 'filling_next';
+        const nextWork = works.find((w) => w.id === activeId);
+        if (!nextWork) {
+          stopAssistiveQueue('Queue finished.');
+          return;
+        }
+        assistiveQueue.statusText = `Page loaded — autofilling #${nextWork.number}…`;
+        renderSelected();
+        setTimeout(async () => {
+          if (!assistiveQueue.active) return;
+          const res = await autofillActiveTab(buildWorkbookPayload(nextWork));
+          if (!assistiveQueue.active) return;
+          assistiveQueue.phase = 'waiting_save';
+          assistiveQueue.statusText = res.ok
+            ? `Autofilled #${nextWork.number} (${res.filled.join(', ')}). Review & click Save work.`
+            : res.message;
+          assistiveQueue.isError = !res.ok;
+          renderSelected();
+        }, 900);
+      }
+    });
+  }
+
   function renderWorkbookWork(work) {
     const row = work.row;
     const list = visibleWorks();
@@ -869,6 +1269,30 @@
     }, label);
     const displayPath = row.relativePath || row.image;
     const matchedImageFile = loadedImageFiles.get(displayPath) || loadedImageFiles.get(row.image) || null;
+    revokeUrls();
+    let previewWrap = null;
+    if (matchedImageFile) {
+      const prevUrl = URL.createObjectURL(matchedImageFile);
+      objectUrls.push(prevUrl);
+      const img = h('img', {
+        className: 'preview-img',
+        src: prevUrl,
+        alt: row.title || 'Artwork preview',
+      });
+      const tabs = h('div', { className: 'preview-tabs' });
+      const addTab = (label, cls, active) => {
+        const b = h('button', { type: 'button', className: active ? 'active' : '' }, label);
+        b.addEventListener('click', () => {
+          tabs.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          img.className = `preview-img ${cls}`.trim();
+        });
+        tabs.appendChild(b);
+      };
+      addTab('Transparent', '', true);
+      addTab('Dark product', 'dark', false);
+      previewWrap = h('div', { className: 'preview-wrap' }, tabs, img);
+    }
     const clipboard = [
       `Title: ${row.title}`,
       `Description: ${row.description}`,
@@ -885,31 +1309,71 @@
         h('div', { className: 'btn-row' },
           h('span', { className: `pill${uploaded ? ' on' : ''}` }, uploaded ? 'Marked uploaded' : 'Pending'),
           h('span', { className: `pill ${matchedImageFile ? 'on' : 'warn'}` },
-            matchedImageFile ? 'PNG ready for auto-attach' : 'Load Folder to auto-attach PNG')),
+            matchedImageFile ? 'PNG ready for auto-attach' : 'Load Folder to preview & auto-attach PNG')),
         h('div', { className: 'btn-row' },
           step('Previous', list[index - 1]),
           step('Next', list[index + 1]),
           h('button', {
             type: 'button', className: uploaded ? 'btn' : 'btn primary',
             onclick: () => markWorkbookWork(work.id),
-          }, uploaded ? 'Mark pending' : 'Mark uploaded & next'))),
+          }, uploaded ? 'Mark pending' : 'Mark uploaded & next')),
+        previewWrap),
       h('section', { className: 'card' },
         h('div', { className: 'btn-row' },
-          makeAutofillBtn(() => ({
-            title: row.title,
-            tags: row.tags,
-            description: row.description,
-            backgroundColor: '#000000',
-            imageFile: matchedImageFile,
-          }), autofillStatus),
+          makeAutofillBtn(() => buildWorkbookPayload(work), autofillStatus),
           h('a', { className: 'btn', href: NEW_WORK_URL, target: '_blank', rel: 'noopener noreferrer' }, 'Open Add New Work'),
           makeCopyBtn(clipboard, 'Copy all details')),
         autofillStatus,
+        h('div', { className: 'subcard' },
+          h('div', { className: 'subcard-head' },
+            h('span', {}, 'Sequential assistive queue'),
+            h('span', { className: `pill${assistiveQueue.active ? ' on' : ''}` },
+              assistiveQueue.active ? 'Armed' : 'Off')),
+          h('div', { className: 'muted', style: 'margin-bottom:6px' },
+            'Autofills current item, watches for Save work redirect, marks uploaded, opens next template, and autofills it.'),
+          h('div', { className: 'field' },
+            h('div', { className: 'field-head' },
+              h('span', { className: 'muted' }, 'Next-item template URL (/duplicate or /new)'),
+              h('button', {
+                type: 'button', className: 'btn small',
+                onclick: async () => {
+                  if (typeof chrome !== 'undefined' && chrome.tabs) {
+                    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+                    if (tab && tab.url && /^https:\/\/(www\.)?redbubble\.com\//i.test(tab.url)) {
+                      uploadPrefs.templateUrl = tab.url;
+                      saveState(PREFS_KEY, uploadPrefs);
+                      renderSelected();
+                    }
+                  }
+                },
+              }, 'Use current tab')),
+            (() => {
+              const inp = h('input', {
+                type: 'text',
+                className: 'url-input',
+                value: uploadPrefs.templateUrl || NEW_WORK_URL,
+                placeholder: NEW_WORK_URL,
+                'aria-label': 'Next item template URL',
+              });
+              inp.addEventListener('change', () => {
+                uploadPrefs.templateUrl = inp.value.trim() || NEW_WORK_URL;
+                saveState(PREFS_KEY, uploadPrefs);
+              });
+              return inp;
+            })()),
+          h('div', { className: 'btn-row' },
+            assistiveQueue.active
+              ? h('button', { type: 'button', className: 'btn', onclick: () => stopAssistiveQueue('Assistive queue stopped.') }, 'Stop queue')
+              : h('button', { type: 'button', className: 'btn primary', onclick: () => startAssistiveQueue() }, 'Start assistive queue')),
+          assistiveQueue.statusText
+            ? h('div', { className: `autofill-status ${assistiveQueue.isError ? 'err' : 'ok'}` }, assistiveQueue.statusText)
+            : null),
         showField('PNG path (relative)', displayPath, 'Copy path', 'path'),
         showField('Title', row.title, 'Copy title'),
         showField('Main tag', mainTag, 'Copy main tag'),
         supportingTags ? showField('Supporting tags', supportingTags, 'Copy supporting tags') : null,
         showField('Description', row.description, 'Copy description')),
+      buildUploadOptionsCard(autofillStatus),
       h('p', { className: 'muted' }, 'Mark the listing uploaded after Redbubble confirms publication.')
     );
     els.footerMeta.textContent = `${excelQueue.name} · Excel row ${row.rowNumber}`;
@@ -1060,7 +1524,18 @@
           tags,
           description: listing.description,
           backgroundColor: '#000000',
-          settings,
+          settings: {
+            ...settings,
+            media: (settings.media && settings.media.length) ? settings.media : uploadPrefs.media,
+            collections: uploadPrefs.selectedCollections.length
+              ? uploadPrefs.selectedCollections
+              : (settings.collection ? [settings.collection] : []),
+            syncCollections: true,
+            defaultProduct: settings.defaultProduct || uploadPrefs.defaultProduct,
+            visibility: settings.visibility || uploadPrefs.visibility,
+            matureContent: settings.matureContent || uploadPrefs.matureContent,
+            agreeRights: uploadPrefs.agreeRights,
+          },
           imageFile: (uploadDisplayPath && loadedImageFiles.get(uploadDisplayPath)) || null,
         }), step2Status, (filled) => {
           if (filled.includes('PNG')) stateObj['upload-main'] = true;
@@ -1338,6 +1813,13 @@
     e.preventDefault();
     els.dropZone.classList.remove('over');
     if (e.dataTransfer && e.dataTransfer.files) loadFiles(e.dataTransfer.files);
+  });
+
+  loadState(PREFS_KEY).then((savedPrefs) => {
+    if (savedPrefs && typeof savedPrefs === 'object' && Object.keys(savedPrefs).length) {
+      uploadPrefs = { ...uploadPrefs, ...savedPrefs };
+      if (activeId) renderSelected();
+    }
   });
 
   loadState(EXCEL_QUEUE_KEY).then((saved) => {
