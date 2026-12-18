@@ -187,27 +187,30 @@
     return btoa(parts.join(''));
   }
 
-  async function autofillActiveTab(rawPayload) {
+  async function autofillActiveTab(rawPayload, targetTabId = null) {
     if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.scripting) {
       return { ok: false, message: 'Autofill requires running inside the Chrome/Edge extension.' };
     }
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const isTransientFrameErr = (msg) => /frame.*was removed|no frame with id|cannot access contents|target closed/i.test(String(msg || ''));
+    const resolveTab = async () => {
+      if (targetTabId) {
+        try { return await chrome.tabs.get(targetTabId); } catch (_) { /* fall back */ }
+      }
+      const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
+      return active || null;
+    };
+
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      let tab = await resolveTab();
       if (!tab || !tab.id) {
         return { ok: false, message: 'No active browser tab found.' };
       }
       if (!tab.url || !isSupportedPodUrl(tab.url)) {
         return { ok: false, message: 'Switch to a supported POD tab (Redbubble, TeePublic, Zazzle, Society6, Threadless) first.' };
       }
-      const detected = Object.entries(POD_PLATFORMS).find(([, cfg]) => cfg.hostRegex.test(tab.url));
-      const platKey = detected ? detected[0] : (uploadPrefs.platform || 'redbubble');
-      const platLabel = (POD_PLATFORMS[platKey] && POD_PLATFORMS[platKey].label) || 'POD';
-      const fillerFunc = (window.PodFillers && window.PodFillers[platKey]) || (window.PodFillers && window.PodFillers.redbubble);
-      if (!fillerFunc) {
-        return { ok: false, message: `No filler available for ${platLabel}.` };
-      }
+
       const payload = { ...rawPayload };
-      if (platKey === 'zazzle') payload.maxTags = 10;
       const imageFile = payload.imageFile || null;
       delete payload.imageFile;
       if (imageFile) {
@@ -215,19 +218,53 @@
         payload.imageName = imageFile.name;
         payload.imageType = imageFile.type || 'image/png';
       }
-      const results = await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        world: 'MAIN',
-        func: fillerFunc,
-        args: [payload],
-      });
-      const res = results && results[0] && results[0].result;
-      if (!res || !res.ok) {
-        return { ok: false, message: `[${platLabel}] No upload/listing form fields found on this page.` };
+
+      let lastErr = null;
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        tab = await resolveTab();
+        if (!tab || !tab.id) return { ok: false, message: 'Target tab was closed.' };
+        // Wait up to 6s if tab is still navigating/reloading before injecting script
+        for (let w = 0; w < 24 && tab.status === 'loading'; w++) {
+          await sleep(250);
+          tab = await resolveTab();
+          if (!tab || !tab.id) return { ok: false, message: 'Target tab was closed.' };
+        }
+        const detected = Object.entries(POD_PLATFORMS).find(([, cfg]) => cfg.hostRegex.test(tab.url || ''));
+        const platKey = detected ? detected[0] : (uploadPrefs.platform || 'redbubble');
+        const platLabel = (POD_PLATFORMS[platKey] && POD_PLATFORMS[platKey].label) || 'POD';
+        const fillerFunc = (window.PodFillers && window.PodFillers[platKey]) || (window.PodFillers && window.PodFillers.redbubble);
+        if (!fillerFunc) {
+          return { ok: false, message: `No filler available for ${platLabel}.` };
+        }
+        const runPayload = platKey === 'zazzle' ? { ...payload, maxTags: 10 } : payload;
+        try {
+          const results = await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            world: 'MAIN',
+            func: fillerFunc,
+            args: [runPayload],
+          });
+          const res = results && results[0] && results[0].result;
+          if (!res || !res.ok) {
+            if (attempt < 3) {
+              await sleep(1000);
+              continue;
+            }
+            return { ok: false, message: `[${platLabel}] No upload/listing form fields found on this page.` };
+          }
+          const missingNote = res.missing && res.missing.length ? ` (not found: ${res.missing.join(', ')})` : '';
+          const folderHint = !imageFile ? ' · use Load Folder to auto-attach PNG' : '';
+          return { ok: true, filled: res.filled, message: `[${platLabel}] Filled: ${res.filled.join(', ')}${missingNote}${folderHint}` };
+        } catch (err) {
+          lastErr = err;
+          if (attempt < 4 && isTransientFrameErr(err?.message)) {
+            await sleep(1000 * attempt);
+            continue;
+          }
+          throw err;
+        }
       }
-      const missingNote = res.missing && res.missing.length ? ` (not found: ${res.missing.join(', ')})` : '';
-      const folderHint = !imageFile ? ' · use Load Folder to auto-attach PNG' : '';
-      return { ok: true, filled: res.filled, message: `[${platLabel}] Filled: ${res.filled.join(', ')}${missingNote}${folderHint}` };
+      return { ok: false, message: lastErr?.message || 'Autofill failed after retries.' };
     } catch (err) {
       return { ok: false, message: err?.message || 'Autofill failed on this tab.' };
     }
@@ -891,7 +928,7 @@
       timerId: null,
     };
     renderSelected();
-    const res = await autofillActiveTab(payload);
+    const res = await autofillActiveTab(payload, tab.id);
     if (!assistiveQueue.active) return;
     assistiveQueue.statusText = res.ok
       ? (isAutoSave
@@ -953,8 +990,16 @@
         assistiveQueue.timerId = setTimeout(async () => {
           if (!assistiveQueue.active) return;
           assistiveQueue.timerId = null;
-          const res = await autofillActiveTab(payload);
+          let res = await autofillActiveTab(payload, tabId);
           if (!assistiveQueue.active) return;
+          if (!res.ok && /frame|removed|not found/i.test(res.message || '')) {
+            assistiveQueue.statusText = `Retrying #${nextWork.number} after page settle…`;
+            renderSelected();
+            await new Promise((r) => setTimeout(r, 2500));
+            if (!assistiveQueue.active) return;
+            res = await autofillActiveTab(payload, tabId);
+            if (!assistiveQueue.active) return;
+          }
           assistiveQueue.phase = 'waiting_save';
           assistiveQueue.statusText = res.ok
             ? (isAutoSave
@@ -963,7 +1008,7 @@
             : res.message;
           assistiveQueue.isError = !res.ok;
           renderSelected();
-        }, 900);
+        }, 1500);
       }
     });
   }
