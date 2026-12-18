@@ -5,6 +5,7 @@
   // so every filler must be 100% self-contained (no outer closure references).
 
   async function fillRedbubble(data) {
+    const fillerStartMs = Date.now();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const isVisibleField = (el) => {
       if (!el || el.disabled || el.type === 'hidden') return false;
@@ -327,6 +328,10 @@
         }
       }
       if (saveBtn) {
+        const targetDelay = Number(data.autoSaveDelayMs) || 0;
+        const remaining = targetDelay - (Date.now() - fillerStartMs);
+        if (remaining > 0) await sleep(remaining);
+        saveBtn = findSaveBtn() || saveBtn;
         saveBtn.click();
         filled.push('Auto-saved');
       } else {
@@ -338,6 +343,7 @@
   }
 
   async function fillTeePublic(data) {
+    const fillerStartMs = Date.now();
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const isVisible = (el) => {
       if (!el || el.disabled || el.type === 'hidden') return false;
@@ -473,6 +479,10 @@
         if (saveBtn) break;
       }
       if (saveBtn) {
+        const targetDelay = Number(data.autoSaveDelayMs) || 0;
+        const remaining = targetDelay - (Date.now() - fillerStartMs);
+        if (remaining > 0) await sleep(remaining);
+        saveBtn = findSaveBtn() || saveBtn;
         saveBtn.click();
         filled.push('Auto-saved');
       } else {
@@ -484,6 +494,7 @@
   }
 
   async function fillGenericPod(data) {
+    const fillerStartMs = Date.now();
     const maxTags = Number(data.maxTags) > 0 ? Number(data.maxTags) : 15;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const isVisible = (el) => {
@@ -610,6 +621,10 @@
         if (saveBtn) break;
       }
       if (saveBtn) {
+        const targetDelay = Number(data.autoSaveDelayMs) || 0;
+        const remaining = targetDelay - (Date.now() - fillerStartMs);
+        if (remaining > 0) await sleep(remaining);
+        saveBtn = findSaveBtn() || saveBtn;
         saveBtn.click();
         filled.push('Auto-saved');
       } else {

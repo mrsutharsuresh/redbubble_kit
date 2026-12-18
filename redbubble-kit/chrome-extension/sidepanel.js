@@ -111,7 +111,9 @@
     phase: 'idle',
     statusText: '',
     isError: false,
+    timerId: null,
   };
+  const randomDelayMs = (minMs, maxMs) => Math.floor(minMs + Math.random() * (maxMs - minMs + 1));
 
   const els = {
     quotaBadge: document.getElementById('quota-badge'),
@@ -811,12 +813,14 @@
     const row = work.row;
     const displayPath = row.relativePath || row.image;
     const matchedImageFile = loadedImageFiles.get(displayPath) || loadedImageFiles.get(row.image) || null;
+    const isAutoSave = !!(forQueue && uploadPrefs.queueMode === 'auto_save');
     return {
       title: row.title,
       tags: row.tags,
       description: row.description,
       backgroundColor: '#000000',
-      autoSave: !!(forQueue && uploadPrefs.queueMode === 'auto_save'),
+      autoSave: isAutoSave,
+      autoSaveDelayMs: isAutoSave ? randomDelayMs(55000, 70000) : 0,
       imageFile: matchedImageFile,
       settings: {
         media: uploadPrefs.media,
@@ -831,7 +835,10 @@
   }
 
   function stopAssistiveQueue(msg = '', isError = false) {
-    assistiveQueue = { active: false, tabId: null, phase: 'idle', statusText: msg, isError };
+    if (assistiveQueue.timerId) {
+      clearTimeout(assistiveQueue.timerId);
+    }
+    assistiveQueue = { active: false, tabId: null, phase: 'idle', statusText: msg, isError, timerId: null };
     if (excelQueue && activeId) renderSelected();
   }
 
@@ -854,19 +861,22 @@
     const current = works.find((w) => w.id === activeId);
     if (!current) return;
     const isAutoSave = uploadPrefs.queueMode === 'auto_save';
+    const payload = buildWorkbookPayload(current, true);
+    const delaySec = payload.autoSaveDelayMs ? Math.round(payload.autoSaveDelayMs / 1000) : 0;
     assistiveQueue = {
       active: true,
       tabId: tab.id,
       phase: 'waiting_save',
-      statusText: `Autofilling #${current.number}${isAutoSave ? ' (Auto-Save)…' : '…'}`,
+      statusText: `Autofilling #${current.number}${isAutoSave ? ` (Auto-Save in ~${delaySec}s)…` : '…'}`,
       isError: false,
+      timerId: null,
     };
     renderSelected();
-    const res = await autofillActiveTab(buildWorkbookPayload(current, true));
+    const res = await autofillActiveTab(payload);
     if (!assistiveQueue.active) return;
     assistiveQueue.statusText = res.ok
       ? (isAutoSave
-        ? `Autofilled #${current.number} (${res.filled.join(', ')}) — waiting for post-save redirect…`
+        ? `Autofilled & saved #${current.number} (${res.filled.join(', ')}) — waiting for redirect…`
         : `Autofilled #${current.number} (${res.filled.join(', ')}). Review & click Save work.`)
       : res.message;
     assistiveQueue.isError = !res.ok;
@@ -890,12 +900,20 @@
           stopAssistiveQueue('All listings in this queue are marked uploaded!');
           return;
         }
-        assistiveQueue.phase = 'waiting_next_load';
-        assistiveQueue.statusText = `Saved! Opening template for #${nextWork.number}…`;
+        const gapMs = randomDelayMs(30000, 38000);
+        assistiveQueue.phase = 'cooldown_next';
+        assistiveQueue.statusText = `Saved! Waiting ${Math.round(gapMs / 1000)}s before loading #${nextWork.number}…`;
         assistiveQueue.isError = false;
         renderSelected();
         const targetUrl = uploadPrefs.templateUrl || getPlatform().uploadUrl;
-        chrome.tabs.update(tabId, { url: targetUrl });
+        assistiveQueue.timerId = setTimeout(() => {
+          if (!assistiveQueue.active) return;
+          assistiveQueue.timerId = null;
+          assistiveQueue.phase = 'waiting_next_load';
+          assistiveQueue.statusText = `Opening template for #${nextWork.number}…`;
+          renderSelected();
+          chrome.tabs.update(tabId, { url: targetUrl });
+        }, gapMs);
       } else if (assistiveQueue.phase === 'waiting_next_load') {
         const matched = Object.values(POD_PLATFORMS).find((p) => p.hostRegex.test(url));
         const onUploader = matched && matched.uploaderRegex.test(url);
@@ -906,17 +924,20 @@
           stopAssistiveQueue('Queue finished.');
           return;
         }
-        assistiveQueue.statusText = `Page loaded — autofilling #${nextWork.number}…`;
+        const isAutoSave = uploadPrefs.queueMode === 'auto_save';
+        const payload = buildWorkbookPayload(nextWork, true);
+        const delaySec = payload.autoSaveDelayMs ? Math.round(payload.autoSaveDelayMs / 1000) : 0;
+        assistiveQueue.statusText = `Page loaded — autofilling #${nextWork.number}${isAutoSave ? ` (Auto-Save in ~${delaySec}s)…` : '…'}`;
         renderSelected();
-        setTimeout(async () => {
+        assistiveQueue.timerId = setTimeout(async () => {
           if (!assistiveQueue.active) return;
-          const isAutoSave = uploadPrefs.queueMode === 'auto_save';
-          const res = await autofillActiveTab(buildWorkbookPayload(nextWork, true));
+          assistiveQueue.timerId = null;
+          const res = await autofillActiveTab(payload);
           if (!assistiveQueue.active) return;
           assistiveQueue.phase = 'waiting_save';
           assistiveQueue.statusText = res.ok
             ? (isAutoSave
-              ? `Autofilled #${nextWork.number} (${res.filled.join(', ')}) — waiting for post-save redirect…`
+              ? `Autofilled & saved #${nextWork.number} (${res.filled.join(', ')}) — waiting for redirect…`
               : `Autofilled #${nextWork.number} (${res.filled.join(', ')}). Review & click Save work.`)
             : res.message;
           assistiveQueue.isError = !res.ok;
