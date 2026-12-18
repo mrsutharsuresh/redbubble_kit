@@ -120,6 +120,29 @@ def sync_catalog_from_batches(batches_root: Path) -> int:
                     "dhash": compute_dhash(img_path),
                 }
             continue
+        xlsx_files = sorted(p for p in dated_dir.glob("*.xlsx") if not p.name.startswith("~$"))
+        if xlsx_files:
+            for row in workbook_rows(xlsx_files[0]):
+                if len(row) < 6 or not row[5]:
+                    continue
+                img_name = Path(row[5]).name
+                img_path = dated_dir / img_name
+                if not img_path.is_file():
+                    continue
+                slug = re.sub(r"^\d+-", "", Path(img_name).stem)
+                items_by_key[(date_str, slug)] = {
+                    "date": date_str,
+                    "slug": slug,
+                    "title": row[2],
+                    "topic": row[1],
+                    "visualDescription": row[3],
+                    "inDesignText": "",
+                    "tags": [t.strip() for t in row[4].split(",") if t.strip()],
+                    "image": img_name,
+                    "sha256": kit.sha256_file(img_path),
+                    "dhash": compute_dhash(img_path),
+                }
+            continue
         for resolved in sorted(dated_dir.glob("*/upload-kit/listing.resolved.json")):
             art_dir = resolved.parent.parent
             data = json.loads(resolved.read_text(encoding="utf-8-sig"))

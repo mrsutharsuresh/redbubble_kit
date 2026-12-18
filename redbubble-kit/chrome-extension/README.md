@@ -1,9 +1,9 @@
-# Redbubble Studio Companion — Chrome / Edge Side Panel Extension
+# POD Studio — Chrome / Edge Side Panel Extension
 
-A Manifest V3 side panel for daily Excel listing queues and individual artwork prepared by `redbubble-kit`. Supports one-click **Autofill page** on an open Redbubble upload/edit tab as well as manual copy controls, while leaving file selection and final publishing to you.
+A Manifest V3 side panel for daily Excel listing queues and individual artwork prepared by `redbubble-kit`. Supports **Redbubble**, **TeePublic**, **Zazzle**, **Society6**, **Threadless**, **Amazon Merch**, **Printful**, and **Printify** with per-platform upload progress, one-click **Autofill page**, and **Sequential assistive queue**, while leaving final publishing to you.
 
 ## Permissions
-- `manifest.json` requests `["sidePanel", "storage", "tabs", "scripting"]` and `host_permissions` for `https://www.redbubble.com/*` so **Autofill page** can populate form fields on your active Redbubble tab when clicked.
+- `manifest.json` requests `["sidePanel", "storage", "tabs", "scripting"]` and `host_permissions` for `redbubble.com`, `teepublic.com`, `zazzle.com`, `society6.com`, `threadless.com`, `merch.amazon.com`, `printful.com`, and `printify.com` so **Autofill page** and **Sequential assistive queue** can populate form fields on your active POD tab when clicked.
 - Autofill never clicks **Save work** or submits the form automatically; you review mockups and publish yourself.
 
 ## Install or reload in Chrome or Edge

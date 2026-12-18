@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Redbubble Studio Companion</title>
+<title>POD Studio</title>
 <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
@@ -11,11 +11,13 @@
     <div class="brand">
       <img src="icons/icon48.png" alt="" class="logo">
       <div>
-        <div class="brand-title">Redbubble Companion</div>
-        <div class="brand-sub" id="quota-badge">Side panel · autofill &amp; copy</div>
+        <div class="brand-title">POD Studio</div>
+        <div class="brand-sub" id="quota-badge">Multi-POD · autofill &amp; queue</div>
       </div>
     </div>
     <div class="actions">
+      <select id="platform-select" aria-label="Select POD platform" class="platform-select"></select>
+      <button type="button" class="btn primary small" id="btn-done-next" title="Mark current item uploaded and jump to next (Alt+N)" hidden>Done &amp; next <span class="kbd-hint">Alt+N</span></button>
       <button type="button" class="btn primary" id="btn-load-excel" title="Open a daily Redbubble listings workbook">Load Excel</button>
       <button type="button" class="btn" id="btn-load-folder" title="Pick a dated batch or a prepared artwork folder">Load Folder</button>
       <button type="button" class="btn" id="btn-load-json" title="Load listing.resolved.json (+ optional qa-report.json)">JSON</button>
@@ -25,20 +27,17 @@
     <input type="file" id="input-json" accept=".json,application/json" multiple hidden>
   </header>
 
-  <div class="policy-strip">
-    Use <strong>Autofill page</strong> on an open Redbubble upload/edit tab, or copy fields manually, then review &amp; save.
-  </div>
-
-  <p class="import-status" id="import-status" role="status" hidden></p>
-
-  <section class="queue-bar" id="queue-bar" hidden>
+  <div class="queue-bar" id="queue-bar" hidden>
     <select id="work-select" aria-label="Select artwork listing"></select>
     <label class="toggle-inline">
       <input type="checkbox" id="hide-recorded" checked>
       <span id="hide-recorded-label">Hide recorded</span>
     </label>
+    <div class="progress-track" id="progress-track" hidden><div class="progress-fill" id="progress-fill"></div></div>
     <div class="queue-note" id="queue-note" hidden></div>
-  </section>
+  </div>
+
+  <p class="import-status" id="import-status" role="status" hidden></p>
 
   <main id="app">
     <section class="empty-state" id="empty-state">
@@ -51,12 +50,15 @@
     <div id="work-view" hidden></div>
   </main>
 
+  <div class="exec-dock" id="exec-dock" hidden></div>
+
   <footer class="bottombar" id="bottombar" hidden>
     <span class="muted" id="footer-meta"></span>
     <button type="button" class="btn small" id="btn-reset-checks">Clear checks</button>
   </footer>
 
   <script src="xlsx-import.js"></script>
+  <script src="fillers.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

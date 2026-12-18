@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Redbubble Studio Companion",
-  "version": "1.2.0",
-  "description": "Open daily Excel listing queues and prepared artwork. Autofill or copy listing fields and track manual uploads in the side panel.",
+  "name": "POD Studio",
+  "version": "1.4.0",
+  "description": "Multi-platform POD upload companion for Redbubble, TeePublic, Zazzle, Society6, Threadless, Amazon Merch, Printful, and Printify.",
   "permissions": [
     "sidePanel",
     "storage",
@@ -10,10 +10,17 @@
     "scripting"
   ],
   "host_permissions": [
-    "https://www.redbubble.com/*"
+    "https://www.redbubble.com/*",
+    "https://www.teepublic.com/*",
+    "https://www.zazzle.com/*",
+    "https://society6.com/*",
+    "https://www.threadless.com/*",
+    "https://merch.amazon.com/*",
+    "https://www.printful.com/*",
+    "https://printify.com/*"
   ],
   "action": {
-    "default_title": "Open Redbubble Studio Companion",
+    "default_title": "Open POD Studio",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
