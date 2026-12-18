@@ -896,7 +896,7 @@
     assistiveQueue.statusText = res.ok
       ? (isAutoSave
         ? `Autofilled & saved #${current.number} (${res.filled.join(', ')}) — waiting for redirect…`
-        : `Autofilled #${current.number} (${res.filled.join(', ')}). Review & click Save work.`)
+        : `Autofilled #${current.number} (${res.filled.join(', ')}). Review & click ${getPlatform().label === 'TeePublic' ? 'Publish' : 'Save work'}.`)
       : res.message;
     assistiveQueue.isError = !res.ok;
     renderSelected();
@@ -959,7 +959,7 @@
           assistiveQueue.statusText = res.ok
             ? (isAutoSave
               ? `Autofilled & saved #${nextWork.number} (${res.filled.join(', ')}) — waiting for redirect…`
-              : `Autofilled #${nextWork.number} (${res.filled.join(', ')}). Review & click Save work.`)
+              : `Autofilled #${nextWork.number} (${res.filled.join(', ')}). Review & click ${getPlatform().label === 'TeePublic' ? 'Publish' : 'Save work'}.`)
             : res.message;
           assistiveQueue.isError = !res.ok;
           renderSelected();

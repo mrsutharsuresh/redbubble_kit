@@ -568,7 +568,8 @@
         return [...document.querySelectorAll('button[type="submit"], input[type="submit"], button[name="commit"]')].find((b) => {
           if (b.disabled) return false;
           const txt = (b.value || b.textContent || '').trim().toLowerCase();
-          return txt === 'publish' || txt === 'save' || txt === 'save work';
+          if (txt.includes('save for later')) return false;
+          return /^(publish|next design|save|save work)\b/.test(txt);
         }) || null;
       };
       let saveBtn = null;
