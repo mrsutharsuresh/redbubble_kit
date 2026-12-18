@@ -854,9 +854,15 @@
       return;
     }
     const matchedPlat = Object.entries(POD_PLATFORMS).find(([, cfg]) => cfg.hostRegex.test(tab.url));
-    if (matchedPlat && matchedPlat[1].uploaderRegex.test(tab.url)) {
-      uploadPrefs.templateUrl = tab.url;
-      saveState(PREFS_KEY, uploadPrefs);
+    if (matchedPlat) {
+      const [platKey, cfg] = matchedPlat;
+      if (platKey === 'teepublic') {
+        uploadPrefs.templateUrl = cfg.uploadUrl;
+        saveState(PREFS_KEY, uploadPrefs);
+      } else if (cfg.uploaderRegex.test(tab.url)) {
+        uploadPrefs.templateUrl = tab.url;
+        saveState(PREFS_KEY, uploadPrefs);
+      }
     }
     const current = works.find((w) => w.id === activeId);
     if (!current) return;
@@ -905,7 +911,9 @@
         assistiveQueue.statusText = `Saved! Waiting ${Math.round(gapMs / 1000)}s before loading #${nextWork.number}…`;
         assistiveQueue.isError = false;
         renderSelected();
-        const targetUrl = uploadPrefs.templateUrl || getPlatform().uploadUrl;
+        const targetUrl = (matched && matched.hostRegex.test(uploadPrefs.templateUrl || '') && !/teepublic\.com\/designs\/\d+\/edit/i.test(uploadPrefs.templateUrl || ''))
+          ? uploadPrefs.templateUrl
+          : (matched ? matched.uploadUrl : getPlatform().uploadUrl);
         assistiveQueue.timerId = setTimeout(() => {
           if (!assistiveQueue.active) return;
           assistiveQueue.timerId = null;
@@ -1045,7 +1053,9 @@
                 if (typeof chrome !== 'undefined' && chrome.tabs) {
                   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
                   if (tab && tab.url && isSupportedPodUrl(tab.url)) {
-                    uploadPrefs.templateUrl = tab.url;
+                    uploadPrefs.templateUrl = /teepublic\.com\/designs\/\d+\/edit/i.test(tab.url)
+                      ? POD_PLATFORMS.teepublic.uploadUrl
+                      : tab.url;
                     saveState(PREFS_KEY, uploadPrefs);
                     renderSelected();
                   }

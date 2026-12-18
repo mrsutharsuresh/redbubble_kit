@@ -369,20 +369,19 @@
       el.dispatchEvent(new Event('change', { bubbles: true }));
       el.dispatchEvent(new Event('blur', { bubbles: true }));
     };
-    const labelTextFor = (cb) => {
-      if (cb.id) {
-        const l = document.querySelector(`label[for="${CSS.escape(cb.id)}"]`);
-        if (l) return l.textContent.trim();
-      }
-      const w = cb.closest('label');
-      return (w ? w.textContent : (cb.parentElement ? cb.parentElement.textContent : '')).trim();
-    };
 
     const filled = [];
     const missing = [];
 
     if (data.imageBase64 && data.imageName) {
-      const fileInput = findField(['#design_file', 'input[name="design[file]"]', 'input[type="file"][accept*="image"]', 'input[type="file"]']);
+      const fileInput = findField([
+        'input[type="file"].m-uploader__dropzone-input.jsUploaderFileInput',
+        'input[type="file"].jsUploaderFileInput',
+        '#design_file',
+        'input[name="design[file]"]',
+        'input[type="file"][accept*="image"]',
+        'input[type="file"]',
+      ]);
       if (fileInput) {
         const bin = atob(data.imageBase64);
         const bytes = new Uint8Array(bin.length);
@@ -393,48 +392,137 @@
         fileInput.files = dt.files;
         fileInput.dispatchEvent(new Event('change', { bubbles: true }));
         filled.push('PNG');
+        // On /designs/*/edit or /new, #product-editor stays hidden until upload finishes.
+        const editor = document.querySelector('#product-editor');
+        if (editor) {
+          for (let i = 0; i < 60; i++) {
+            const st = window.getComputedStyle(editor);
+            if (st.display !== 'none' && st.visibility !== 'hidden') break;
+            await sleep(500);
+          }
+        }
       } else {
         missing.push('PNG input');
       }
     }
 
     if (data.title) {
-      const el = findField(['#design_title', 'input[name="design[title]"]', 'input[name*="title" i]', 'input[placeholder*="Title" i]']);
+      const el = findField([
+        '#design_design_title',
+        'input[name="design[design_title]"]',
+        '#design_title',
+        'input[name="design[title]"]',
+        'input[name*="title" i]',
+      ]);
       if (el) { setVal(el, data.title); filled.push('Title'); }
       else missing.push('Title');
     }
 
     const tags = Array.isArray(data.tags) ? data.tags.map((t) => String(t || '').trim()).filter(Boolean) : [];
     if (tags.length) {
-      const mainEl = findField(['#design_primary_tag', '#design_main_tag', 'input[name="design[primary_tag]"]', 'input[name*="main_tag" i]', 'input[name*="primary_tag" i]']);
+      const mainEl = findField([
+        '#design_primary_tag',
+        'input[name="design[primary_tag]"]',
+        '#design_main_tag',
+        'input[name*="primary_tag" i]',
+        'input[name*="main_tag" i]',
+      ]);
       if (mainEl) { setVal(mainEl, tags[0]); filled.push('Main tag'); }
-      const suppEl = findField(['#design_tag_list', 'input[name="design[tag_list]"]', 'textarea[name="design[tag_list]"]', 'input[name*="tag_list" i]', 'textarea[name*="tag" i]', 'input[name*="tag" i]'], mainEl ? [mainEl] : []);
+
+      const taggleInput = findField(['#secondary_tags input.taggle_input', 'input.taggle_input']);
       const supporting = mainEl ? tags.slice(1) : tags;
-      if (suppEl && supporting.length) {
-        setVal(suppEl, supporting.join(', '));
-        await sleep(60);
-        suppEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+      if (taggleInput && supporting.length) {
+        let safety = 30;
+        while (safety-- > 0) {
+          const closeBtn = document.querySelector('#secondary_tags ul.taggle_list li.taggle a.close, #secondary_tags ul.taggle_list li button');
+          if (!closeBtn) break;
+          closeBtn.click();
+          await sleep(20);
+        }
+        for (const tag of supporting) {
+          setVal(taggleInput, tag);
+          await sleep(30);
+          for (const evtName of ['keydown', 'keypress', 'keyup']) {
+            taggleInput.dispatchEvent(new KeyboardEvent(evtName, {
+              key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true,
+            }));
+          }
+          await sleep(30);
+        }
         filled.push(`Tags (${supporting.length})`);
-      } else if (!mainEl && !suppEl) {
-        missing.push('Tags');
+      } else {
+        const suppEl = findField([
+          '#design_tag_list',
+          'input[name="design[tag_list]"]',
+          'textarea[name="design[tag_list]"]',
+          'input[name*="tag_list" i]',
+        ], mainEl ? [mainEl] : []);
+        if (suppEl && supporting.length) {
+          setVal(suppEl, supporting.join(', '));
+          await sleep(60);
+          suppEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+          filled.push(`Tags (${supporting.length})`);
+        } else if (!mainEl && !taggleInput && !suppEl) {
+          missing.push('Tags');
+        }
       }
     }
 
     if (data.description) {
-      const el = findField(['#design_description', 'textarea[name="design[description]"]', 'textarea[name*="description" i]', 'textarea[placeholder*="Description" i]']);
+      const el = findField([
+        '#design_design_description',
+        'textarea[name="design[design_description]"]',
+        '#design_description',
+        'textarea[name="design[description]"]',
+        'textarea[name*="description" i]',
+      ]);
       if (el) { setVal(el, data.description); filled.push('Description'); }
       else missing.push('Description');
     }
 
     const bgColor = data.backgroundColor || '#000000';
-    const colorEl = findField(['input[type="color"]', 'input[name*="color" i]', 'input[id*="color" i]', 'input[placeholder*="#"]']);
-    if (colorEl) { setVal(colorEl, bgColor); filled.push(`Colour (${bgColor})`); }
+    const bgInputs = [...document.querySelectorAll('div[class*="color-selector"] input[type="text"][name*="bg_color"], input[type="text"][name*="bg_color"]')];
+    if (bgInputs.length) {
+      for (const bi of bgInputs) setVal(bi, bgColor);
+      filled.push(`BG Colour (${bgColor} ×${bgInputs.length})`);
+    } else {
+      const colorEl = findField(['input[type="color"]', 'input[name*="color" i]', 'input[id*="color" i]', 'input[placeholder*="#"]']);
+      if (colorEl) { setVal(colorEl, bgColor); filled.push(`Colour (${bgColor})`); }
+    }
+
+    // 12 Apparel Default Colour ddSlick dropdowns (div.dd-container[id^="primary_color_"])
+    const ddContainers = [...document.querySelectorAll('div.dd-container[id^="primary_color_"], div.dd-container')];
+    if (ddContainers.length) {
+      let ddChanged = 0;
+      for (const dd of ddContainers) {
+        const toggle = dd.querySelector('.dd-select, a.dd-selected');
+        if (!toggle) continue;
+        const options = [...dd.querySelectorAll('ul.dd-options a.dd-option')].filter((a) => !!a.querySelector('img.dd-option-image'));
+        if (!options.length) continue;
+        const pick = options.find((a) => {
+          const txt = (a.querySelector('label.dd-option-text')?.textContent || a.textContent || '').trim().toLowerCase();
+          const imgSrc = (a.querySelector('img.dd-option-image')?.getAttribute('src') || '').toLowerCase();
+          return txt === 'black' || imgSrc.includes('black');
+        }) || options.find((a) => {
+          const txt = (a.querySelector('label.dd-option-text')?.textContent || a.textContent || '').trim().toLowerCase();
+          return txt === 'navy' || txt.includes('navy');
+        }) || options[0];
+        if (pick) {
+          toggle.click();
+          await sleep(15);
+          pick.click();
+          ddChanged += 1;
+        }
+      }
+      if (ddChanged) filled.push(`Apparel Defaults (${ddChanged})`);
+    }
 
     if (data.settings) {
       const isMature = String(data.settings.matureContent || 'No').toLowerCase() === 'yes';
-      const matRadio = document.querySelector(`input[name="is_mature"][value="${isMature ? 'y' : 'n'}"]`)
-        || document.querySelector(`input[name*="mature" i][type="radio"][value="${isMature ? 'true' : 'false'}"]`);
-      const matCb = document.querySelector('#design_adult_content, input[name="design[adult_content]"], input[type="checkbox"][id*="mature" i], input[type="checkbox"][name*="mature" i]');
+      const matRadio = document.querySelector(isMature
+        ? '#design_content_flag_true, input[name="design[content_flag]"][value="true"], input[name="is_mature"][value="y"]'
+        : '#design_content_flag_false, input[name="design[content_flag]"][value="false"], input[name="is_mature"][value="n"]');
+      const matCb = document.querySelector('#design_adult_content, input[name="design[adult_content]"], input[type="checkbox"][id*="mature" i]');
       if (matRadio) {
         if (!matRadio.checked) matRadio.click();
         filled.push(`Mature: ${isMature ? 'Yes' : 'No'}`);
@@ -442,36 +530,27 @@
         if (matCb.checked !== isMature) matCb.click();
         filled.push(`Mature: ${isMature ? 'Yes' : 'No'}`);
       }
-      const ddSelects = [...document.querySelectorAll('div.dd-select')];
-      if (ddSelects.length) {
-        let ddChanged = 0;
-        for (const dd of ddSelects) {
-          const wrap = dd.parentElement;
-          const options = wrap ? [...wrap.querySelectorAll('ul.dd-options li a.dd-option')] : [];
-          const blackOpt = options.find((a) => /\bblack\b/i.test(a.textContent || ''));
-          if (blackOpt) {
-            dd.click();
-            blackOpt.click();
-            ddChanged += 1;
-          }
-        }
-        if (ddChanged) filled.push(`TeePublic Black (${ddChanged})`);
-      }
+
       if (data.settings.agreeRights !== false) {
-        const agreeCb = [...document.querySelectorAll('input[type="checkbox"]')].find((cb) => {
-          const t = labelTextFor(cb).toLowerCase();
-          return t.includes('teepublic') || t.includes('terms') || t.includes('confirm');
-        });
-        if (agreeCb && !agreeCb.checked) { agreeCb.click(); filled.push('Agreement'); }
+        const agreeCb = document.querySelector('#terms, input[name="terms"][type="checkbox"]')
+          || [...document.querySelectorAll('input[type="checkbox"]')].find((cb) => {
+            const t = (cb.closest('label')?.textContent || cb.parentElement?.textContent || '').toLowerCase();
+            return t.includes('teepublic') || t.includes('terms') || t.includes('confirm');
+          });
+        if (agreeCb && !agreeCb.checked) { agreeCb.click(); filled.push('Terms'); }
       }
     }
 
     if (data.autoSave) {
-      const findSaveBtn = () => [...document.querySelectorAll('button[type="submit"], input[type="submit"], button')].find((b) => {
-        if (b.disabled) return false;
-        const txt = (b.value || b.textContent || '').trim().toLowerCase();
-        return txt === 'publish' || txt === 'save' || txt === 'save work' || txt === 'create';
-      }) || null;
+      const findSaveBtn = () => {
+        const pub = document.querySelector('button[name="commit"][value="publish"]');
+        if (pub && !pub.disabled) return pub;
+        return [...document.querySelectorAll('button[type="submit"], input[type="submit"], button[name="commit"]')].find((b) => {
+          if (b.disabled) return false;
+          const txt = (b.value || b.textContent || '').trim().toLowerCase();
+          return txt === 'publish' || txt === 'save' || txt === 'save work';
+        }) || null;
+      };
       let saveBtn = null;
       for (let i = 0; i < 60; i++) {
         await sleep(500);
@@ -479,14 +558,13 @@
         if (saveBtn) break;
       }
       if (saveBtn) {
-        const targetDelay = Number(data.autoSaveDelayMs) || 0;
-        const remaining = targetDelay - (Date.now() - fillerStartMs);
+        const remaining = (Number(data.autoSaveDelayMs) || 0) - (Date.now() - fillerStartMs);
         if (remaining > 0) await sleep(remaining);
         saveBtn = findSaveBtn() || saveBtn;
         saveBtn.click();
-        filled.push('Auto-saved');
+        filled.push('Auto-published');
       } else {
-        missing.push('Save button not ready');
+        missing.push('Publish button not ready');
       }
     }
 
