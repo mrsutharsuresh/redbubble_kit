@@ -112,8 +112,38 @@
     statusText: '',
     isError: false,
     timerId: null,
+    countdownEndMs: 0,
+    countdownLabel: '',
   };
+  let countdownIntervalId = null;
   const randomDelayMs = (minMs, maxMs) => Math.floor(minMs + Math.random() * (maxMs - minMs + 1));
+
+  function updateCountdownPill() {
+    const pill = document.getElementById('rb-queue-timer-pill');
+    if (!pill) return;
+    if (!assistiveQueue.active || !assistiveQueue.countdownEndMs) {
+      pill.hidden = true;
+      return;
+    }
+    const sec = Math.max(0, Math.ceil((assistiveQueue.countdownEndMs - Date.now()) / 1000));
+    pill.hidden = false;
+    pill.textContent = sec > 0
+      ? `${sec}s ${assistiveQueue.countdownLabel}`
+      : `Finishing ${assistiveQueue.countdownLabel}…`;
+  }
+
+  function setQueueCountdown(ms, label) {
+    assistiveQueue.countdownEndMs = ms > 0 ? Date.now() + ms : 0;
+    assistiveQueue.countdownLabel = label || '';
+    if (countdownIntervalId) {
+      clearInterval(countdownIntervalId);
+      countdownIntervalId = null;
+    }
+    if (assistiveQueue.countdownEndMs) {
+      countdownIntervalId = setInterval(updateCountdownPill, 500);
+    }
+    updateCountdownPill();
+  }
 
   const els = {
     quotaBadge: document.getElementById('quota-badge'),
@@ -875,7 +905,15 @@
     if (assistiveQueue.timerId) {
       clearTimeout(assistiveQueue.timerId);
     }
-    assistiveQueue = { active: false, tabId: null, phase: 'idle', statusText: msg, isError, timerId: null };
+    if (countdownIntervalId) {
+      clearInterval(countdownIntervalId);
+      countdownIntervalId = null;
+    }
+    assistiveQueue = {
+      active: false, tabId: null, phase: 'idle',
+      statusText: msg, isError, timerId: null,
+      countdownEndMs: 0, countdownLabel: '',
+    };
     if (excelQueue && activeId) renderSelected();
   }
 
@@ -926,10 +964,18 @@
       statusText: `Autofilling #${current.number}${isAutoSave ? ` (Auto-Save in ~${delaySec}s)…` : '…'}`,
       isError: false,
       timerId: null,
+      countdownEndMs: 0,
+      countdownLabel: '',
     };
+    if (isAutoSave && payload.autoSaveDelayMs) {
+      setQueueCountdown(payload.autoSaveDelayMs, getPlatform().label === 'TeePublic' ? 'to publish' : 'to save');
+    } else {
+      setQueueCountdown(0, '');
+    }
     renderSelected();
     const res = await autofillActiveTab(payload, tab.id);
     if (!assistiveQueue.active) return;
+    setQueueCountdown(0, '');
     assistiveQueue.statusText = res.ok
       ? (isAutoSave
         ? `Autofilled & saved #${current.number} (${res.filled.join(', ')}) — waiting for redirect…`
@@ -960,6 +1006,7 @@
         assistiveQueue.phase = 'cooldown_next';
         assistiveQueue.statusText = `Saved! Waiting ${Math.round(gapMs / 1000)}s before loading #${nextWork.number}…`;
         assistiveQueue.isError = false;
+        setQueueCountdown(gapMs, 'to load new art');
         renderSelected();
         const targetUrl = (matched && matched.hostRegex.test(uploadPrefs.templateUrl || '') && !/teepublic\.com\/designs\/\d+\/edit/i.test(uploadPrefs.templateUrl || ''))
           ? uploadPrefs.templateUrl
@@ -986,6 +1033,11 @@
         const payload = buildWorkbookPayload(nextWork, true);
         const delaySec = payload.autoSaveDelayMs ? Math.round(payload.autoSaveDelayMs / 1000) : 0;
         assistiveQueue.statusText = `Page loaded — autofilling #${nextWork.number}${isAutoSave ? ` (Auto-Save in ~${delaySec}s)…` : '…'}`;
+        if (isAutoSave && payload.autoSaveDelayMs) {
+          setQueueCountdown(payload.autoSaveDelayMs + 1500, getPlatform().label === 'TeePublic' ? 'to publish' : 'to save');
+        } else {
+          setQueueCountdown(0, '');
+        }
         renderSelected();
         assistiveQueue.timerId = setTimeout(async () => {
           if (!assistiveQueue.active) return;
@@ -1000,6 +1052,7 @@
             res = await autofillActiveTab(payload, tabId);
             if (!assistiveQueue.active) return;
           }
+          setQueueCountdown(0, '');
           assistiveQueue.phase = 'waiting_save';
           assistiveQueue.statusText = res.ok
             ? (isAutoSave
@@ -1137,11 +1190,13 @@
         h('div', { className: 'btn-row' },
           assistiveQueue.active
             ? h('button', { type: 'button', className: 'btn', onclick: () => stopAssistiveQueue('Assistive queue stopped.') }, 'Stop queue')
-            : h('button', { type: 'button', className: 'btn primary', onclick: () => startAssistiveQueue() }, 'Start assistive queue')),
+            : h('button', { type: 'button', className: 'btn primary', onclick: () => startAssistiveQueue() }, 'Start assistive queue'),
+          h('span', { id: 'rb-queue-timer-pill', className: 'pill warn', hidden: true })),
         assistiveQueue.statusText
           ? h('div', { className: `autofill-status ${assistiveQueue.isError ? 'err' : 'ok'}` }, assistiveQueue.statusText)
           : null)
     );
+    queueMicrotask(updateCountdownPill);
 
     const artworkCard = h('section', { className: 'card' },
       h('div', { className: 'muted' }, `${row.date} · ${row.topic}`),
