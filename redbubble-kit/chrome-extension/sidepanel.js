@@ -2,7 +2,7 @@
   'use strict';
 
   const NEW_WORK_URL = 'https://www.redbubble.com/portfolio/images/new';
-  const TEEPUBLIC_NEW_URL = 'https://www.teepublic.com/designs/new';
+  const TEEPUBLIC_NEW_URL = 'https://www.teepublic.com/design/quick_create';
   const MANAGE_WORKS_URL = 'https://www.redbubble.com/portfolio/manage_works';
   const USPTO_URL = 'https://tmsearch.uspto.gov/';
   const POD_PLATFORMS = {
@@ -15,10 +15,10 @@
     },
     teepublic: {
       label: 'TeePublic',
-      uploadUrl: 'https://www.teepublic.com/designs/new',
+      uploadUrl: 'https://www.teepublic.com/design/quick_create',
       hostRegex: /^https:\/\/(www\.)?teepublic\.com\//i,
-      uploaderRegex: /(\/designs?\/new\b|\/designs\/\d+\/edit\b)/i,
-      postSaveRegex: /(\/t-shirt\/|\/designs\/\d+|\/stores\/|\/user\/)/i,
+      uploaderRegex: /(\/designs\/\d+\/edit\b|\/designs?\/new\b)/i,
+      postSaveRegex: /(\/t-shirt\/|\/designs\/\d+\b(?!\/edit)|\/stores\/|\/user\/|\/account\/)/i,
     },
     zazzle: {
       label: 'Zazzle',
@@ -866,6 +866,19 @@
     }
     const current = works.find((w) => w.id === activeId);
     if (!current) return;
+    if (matchedPlat && matchedPlat[0] === 'teepublic' && !matchedPlat[1].uploaderRegex.test(tab.url)) {
+      assistiveQueue = {
+        active: true,
+        tabId: tab.id,
+        phase: 'waiting_next_load',
+        statusText: `Creating new TeePublic design for #${current.number}…`,
+        isError: false,
+        timerId: null,
+      };
+      renderSelected();
+      chrome.tabs.update(tab.id, { url: matchedPlat[1].uploadUrl });
+      return;
+    }
     const isAutoSave = uploadPrefs.queueMode === 'auto_save';
     const payload = buildWorkbookPayload(current, true);
     const delaySec = payload.autoSaveDelayMs ? Math.round(payload.autoSaveDelayMs / 1000) : 0;
