@@ -912,9 +912,64 @@
     assistiveQueue = {
       active: false, tabId: null, phase: 'idle',
       statusText: msg, isError, timerId: null,
-      countdownEndMs: 0, countdownLabel: '',
+      countdownEndMs: 0, countdownLabel: '', errorRetries: 0,
     };
     if (excelQueue && activeId) renderSelected();
+  }
+
+  async function checkTabServerError(tabId) {
+    try {
+      const results = await chrome.scripting.executeScript({
+        target: { tabId },
+        world: 'MAIN',
+        func: () => {
+          const hasForm = !!document.querySelector('#product-editor, #add-new-work, #work_title_en, #design_design_title');
+          if (hasForm) return false;
+          const title = (document.title || '').toLowerCase();
+          const body = (document.body && document.body.innerText ? document.body.innerText.slice(0, 800) : '').toLowerCase();
+          const text = `${title}\n${body}`;
+          return /\b(500|502|503|504)\b|something went wrong|internal server error|application error|we['’]re sorry/i.test(text);
+        },
+      });
+      return !!(results && results[0] && results[0].result);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function recoverFromServerError(tabId, matched, reason = 'Server 500 error') {
+    if (!assistiveQueue.active) return;
+    const retries = (assistiveQueue.errorRetries || 0) + 1;
+    assistiveQueue.errorRetries = retries;
+    if (retries > 3) {
+      stopAssistiveQueue(`Stopped after 3 consecutive server errors (${reason}). Retry when site stabilizes.`, true);
+      return;
+    }
+    if (assistiveQueue.timerId) {
+      clearTimeout(assistiveQueue.timerId);
+      assistiveQueue.timerId = null;
+    }
+    const waitMs = randomDelayMs(15000, 25000);
+    const current = works.find((w) => w.id === activeId);
+    const numLabel = current ? `#${current.number}` : 'current item';
+    assistiveQueue.phase = 'cooldown_next';
+    assistiveQueue.isError = true;
+    assistiveQueue.statusText = `${reason} — retrying ${numLabel} (attempt ${retries}/3) in ${Math.round(waitMs / 1000)}s…`;
+    setQueueCountdown(waitMs, `to retry (${retries}/3)`);
+    renderSelected();
+    const targetUrl = (matched && matched.hostRegex.test(uploadPrefs.templateUrl || '') && !/teepublic\.com\/designs\/\d+\/edit/i.test(uploadPrefs.templateUrl || ''))
+      ? uploadPrefs.templateUrl
+      : (matched ? matched.uploadUrl : getPlatform().uploadUrl);
+    assistiveQueue.timerId = setTimeout(() => {
+      if (!assistiveQueue.active) return;
+      assistiveQueue.timerId = null;
+      setQueueCountdown(0, '');
+      assistiveQueue.phase = 'waiting_next_load';
+      assistiveQueue.isError = false;
+      assistiveQueue.statusText = `Retrying ${numLabel} (attempt ${retries}/3)…`;
+      renderSelected();
+      chrome.tabs.update(tabId, { url: targetUrl });
+    }, waitMs);
   }
 
   async function startAssistiveQueue() {
@@ -986,13 +1041,25 @@
   }
 
   if (typeof chrome !== 'undefined' && chrome.tabs && chrome.tabs.onUpdated) {
-    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       if (!assistiveQueue.active || tabId !== assistiveQueue.tabId || !excelQueue) return;
       const url = changeInfo.url || tab?.url || '';
       if (assistiveQueue.phase === 'waiting_save') {
         const matched = Object.values(POD_PLATFORMS).find((p) => p.hostRegex.test(url));
         const isPostSave = matched && !matched.uploaderRegex.test(url) && matched.postSaveRegex.test(url);
-        if (!isPostSave) return;
+        if (!isPostSave) {
+          if (changeInfo.status === 'complete' && matched && !matched.uploaderRegex.test(url)) {
+            if (await checkTabServerError(tabId)) {
+              recoverFromServerError(tabId, matched, '500 error after save');
+            }
+          }
+          return;
+        }
+        if (changeInfo.status === 'complete' && await checkTabServerError(tabId)) {
+          recoverFromServerError(tabId, matched, '500 error page');
+          return;
+        }
+        assistiveQueue.errorRetries = 0;
         const justSavedId = activeId;
         if (justSavedId && !excelQueue.uploaded.has(justSavedId)) {
           markWorkbookWork(justSavedId);
@@ -1022,7 +1089,13 @@
       } else if (assistiveQueue.phase === 'waiting_next_load') {
         const matched = Object.values(POD_PLATFORMS).find((p) => p.hostRegex.test(url));
         const onUploader = matched && matched.uploaderRegex.test(url);
-        if (!onUploader || changeInfo.status !== 'complete') return;
+        if (changeInfo.status !== 'complete') return;
+        if (!onUploader) {
+          if (matched && await checkTabServerError(tabId)) {
+            recoverFromServerError(tabId, matched, '500 error loading uploader');
+          }
+          return;
+        }
         assistiveQueue.phase = 'filling_next';
         const nextWork = works.find((w) => w.id === activeId);
         if (!nextWork) {
@@ -1045,6 +1118,10 @@
           let res = await autofillActiveTab(payload, tabId);
           if (!assistiveQueue.active) return;
           if (!res.ok && /frame|removed|not found/i.test(res.message || '')) {
+            if (await checkTabServerError(tabId)) {
+              recoverFromServerError(tabId, matched, '500 error on uploader');
+              return;
+            }
             assistiveQueue.statusText = `Retrying #${nextWork.number} after page settle…`;
             renderSelected();
             await new Promise((r) => setTimeout(r, 2500));
@@ -1053,6 +1130,7 @@
             if (!assistiveQueue.active) return;
           }
           setQueueCountdown(0, '');
+          if (res.ok) assistiveQueue.errorRetries = 0;
           assistiveQueue.phase = 'waiting_save';
           assistiveQueue.statusText = res.ok
             ? (isAutoSave
