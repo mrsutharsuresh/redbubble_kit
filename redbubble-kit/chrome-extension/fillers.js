@@ -439,15 +439,35 @@
           closeBtn.click();
           await sleep(20);
         }
-        for (const tag of supporting) {
-          setVal(taggleInput, tag);
-          await sleep(30);
+        const valSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        const setNoBlur = (el, v) => {
+          el.focus();
+          if (valSetter) valSetter.call(el, v);
+          else el.value = v;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        const fireKey = (el, key, code, keyCode) => {
           for (const evtName of ['keydown', 'keypress', 'keyup']) {
-            taggleInput.dispatchEvent(new KeyboardEvent(evtName, {
-              key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true,
+            el.dispatchEvent(new KeyboardEvent(evtName, {
+              key, code, keyCode, which: keyCode,
+              charCode: evtName === 'keypress' ? keyCode : 0,
+              bubbles: true, cancelable: true, composed: true,
             }));
           }
-          await sleep(30);
+        };
+        for (const tag of supporting) {
+          setNoBlur(taggleInput, tag);
+          await sleep(40);
+          fireKey(taggleInput, 'Enter', 'Enter', 13);
+          await sleep(40);
+          if (taggleInput.value.trim()) {
+            fireKey(taggleInput, ',', 'Comma', 188);
+            await sleep(40);
+          }
+          if (taggleInput.value.trim()) {
+            taggleInput.dispatchEvent(new Event('blur', { bubbles: true }));
+            await sleep(30);
+          }
         }
         filled.push(`Tags (${supporting.length})`);
       } else {
