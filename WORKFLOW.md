@@ -143,7 +143,10 @@ Point the agent at this folder. `AGENTS.md` and `.github/skills/redbubble-workfl
 | [.github/skills/redbubble-workflow/SKILL.md](.github/skills/redbubble-workflow/SKILL.md) | Portable Agent Skill | You / Agent |
 | [.github/prompts/](.github/prompts/) | Focused slash-command prompts | You / Agent |
 | [redbubble-kit/redbubble_kit.py](redbubble-kit/redbubble_kit.py) | CLI: `inspect`, `rework`, `prepare`, `record`, `status`, `export-csv`, `import-csv` | Script |
-| [redbubble-kit/chrome-extension/](redbubble-kit/chrome-extension/) | Manifest V3 Chrome/Edge Side Panel companion (zero `redbubble.com` automation) | Load unpacked |
+| [redbubble-kit/chrome-extension/](redbubble-kit/chrome-extension/) | Manifest V3 Chrome/Edge Side Panel companion | Load unpacked |
+| [pod-studio-android/](pod-studio-android/) | Android companion app (Android 8.0+ / Android 12 / 13+) synced with extension JS | Android Studio / CI APK |
+| [redbubble-kit/sync_extension_android.py](redbubble-kit/sync_extension_android.py) | Syncs `fillers.js`, `xlsx-import.js`, and `xlsx-export.js` into Android assets | `python redbubble-kit\sync_extension_android.py` |
+| [.github/workflows/sync-and-build-apk.yml](.github/workflows/sync-and-build-apk.yml) | CI workflow to sync extension assets and build installable `app-debug.apk` | GitHub Actions |
 | [redbubble-kit/config.json](redbubble-kit/config.json) | Redbubble product groups, options, pixel minimums, QA thresholds, local screening lists | Update if Redbubble changes |
 | [redbubble-kit/listing.schema.json](redbubble-kit/listing.schema.json) | Strict JSON Schema for LLM-written `listing.json` (including `template` & `translations`) | Keep synced with `config.json` |
 | [redbubble-kit/seller-profile.json](redbubble-kit/seller-profile.json) | Your shop's collections, Copy-Settings templates, whitelist/blacklist & defaults | **Edit when shop changes** |
@@ -187,3 +190,16 @@ To prevent accidental resolution, DPI, or color-profile loss whenever a PNG need
 | Product below pixel minimum | Image is smaller than Redbubble's minimum for that product | Set that product to `off` in `listing.json` or supply a larger PNG |
 | Collection not in `seller-profile.json` | Typo or new collection | Fix spelling in `listing.json` or add the collection to Redbubble + `seller-profile.json` |
 | Already recorded as uploaded (`ERROR`) | Folder or image SHA-256 already exists in `redbubble-uploads.json` | Skip duplicate upload (unless intentionally re-uploading a revised design) |
+
+---
+
+## Keeping Chrome Extension & Android App in Sync
+
+`pod-studio-android/` shares the exact filler and Excel engines (`fillers.js`, `xlsx-import.js`, `xlsx-export.js`) from `redbubble-kit/chrome-extension/`.
+
+1. **After any change to `redbubble-kit/chrome-extension/`:**
+   - Run `python redbubble-kit\sync_extension_android.py` (or `--check` in CI/verification) to copy the shared JS files into `pod-studio-android/app/src/main/assets/extension/`.
+   - If you added a new platform, option, or queue control in `sidepanel.js`/`sidepanel.html`, apply the matching update in `pod-studio-android/app/src/main/java/com/sutharworks/podstudio/` (`PodModels.kt`, `MainActivity.kt`, and `activity_main.xml`).
+2. **Automatic Gradle & CI Sync + APK Build:**
+   - Local Gradle builds run `syncExtensionAssets` automatically before `preBuild`.
+   - Pushing to `main` (or triggering **Sync Extension & Build Android APK** in GitHub Actions via [.github/workflows/sync-and-build-apk.yml](.github/workflows/sync-and-build-apk.yml)) runs `sync_extension_android.py`, compiles `pod-studio-android`, and uploads the installable `app-debug.apk` artifact (`pod-studio-android-debug-apk`).
