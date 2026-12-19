@@ -760,11 +760,197 @@
     return { ok: true };
   }
 
+  async function fillZazzle(data) {
+    const fillerStartMs = Date.now();
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const isVisible = (el) => {
+      if (!el || el.disabled || el.type === 'hidden') return false;
+      const st = window.getComputedStyle(el);
+      return st.display !== 'none' && st.visibility !== 'hidden';
+    };
+    const findByLabelText = (pattern, tag = 'input, textarea, select') => {
+      for (const lbl of document.querySelectorAll('label')) {
+        if (!pattern.test((lbl.textContent || '').trim())) continue;
+        let t = lbl.htmlFor ? document.getElementById(lbl.htmlFor) : null;
+        if (!t) t = lbl.querySelector(tag);
+        if (!t && lbl.parentElement) t = lbl.parentElement.querySelector(tag);
+        if (t && isVisible(t)) return t;
+      }
+      return null;
+    };
+    const findField = (selectors) => {
+      const list = [];
+      for (const s of selectors) {
+        for (const el of document.querySelectorAll(s)) {
+          if (!list.includes(el)) list.push(el);
+        }
+      }
+      return list.find(isVisible) || list.find((el) => el && !el.disabled && el.type !== 'hidden') || null;
+    };
+    const setVal = (el, val) => {
+      const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+      el.focus();
+      if (setter) setter.call(el, val);
+      else el.value = val;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new Event('blur', { bubbles: true }));
+    };
+    const selectOption = (sel, wantText) => {
+      if (!sel || sel.tagName !== 'SELECT' || !wantText) return false;
+      const target = String(wantText).trim().toLowerCase();
+      const leaf = target.split('>').pop().trim();
+      const opt = [...sel.options].find((o) => o.textContent.trim().toLowerCase() === target)
+        || [...sel.options].find((o) => o.textContent.trim().toLowerCase() === leaf)
+        || [...sel.options].find((o) => o.textContent.trim().toLowerCase().includes(leaf));
+      if (opt && sel.value !== opt.value) {
+        sel.value = opt.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }
+      return !!opt;
+    };
+
+    const filled = [];
+    const missing = [];
+    const zCfg = data.zazzle || {};
+
+    if (data.imageBase64 && data.imageName) {
+      const fileInput = findField(['input[type="file"][accept*="image"]', 'input[type="file"]']);
+      if (fileInput) {
+        const bin = atob(data.imageBase64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const file = new File([bytes], data.imageName, { type: data.imageType || 'image/png' });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+        filled.push('PNG');
+      }
+    }
+
+    if (data.title) {
+      let titleText = String(data.title).trim();
+      if (zCfg.appendProductToTitle && zCfg.productType && zCfg.productType !== 'From Sheet') {
+        const prodWord = zCfg.productType.split('/')[0].trim();
+        if (prodWord && !titleText.toLowerCase().includes(prodWord.toLowerCase())) {
+          titleText = `${titleText} ${prodWord}`.slice(0, 100);
+        }
+      }
+      const el = findField(['#title', 'input[name="title"]', 'input[name*="title" i]', 'input[id*="title" i]', 'input[placeholder*="title" i]'])
+        || findByLabelText(/\btitle\b/i, 'input');
+      if (el) { setVal(el, titleText); filled.push('Title'); }
+      else missing.push('Title');
+    }
+
+    const tags = Array.isArray(data.tags) ? data.tags.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 10) : [];
+    if (tags.length) {
+      const el = findField(['#tags', 'textarea[name*="tag" i]', 'input[name*="tag" i]', 'input[id*="tag" i]', 'input[placeholder*="tag" i]'])
+        || findByLabelText(/\b(tags?|keywords?)\b/i, 'input, textarea');
+      if (el) {
+        setVal(el, tags[0]);
+        await sleep(50);
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+        await sleep(50);
+        if (el.value === '' && tags.length > 1) {
+          for (let i = 1; i < tags.length; i++) {
+            setVal(el, tags[i]);
+            await sleep(40);
+            el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+            await sleep(40);
+          }
+        } else {
+          setVal(el, tags.join(', '));
+          await sleep(60);
+          el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+        }
+        filled.push(`Tags (${tags.length})`);
+      } else {
+        missing.push('Tags');
+      }
+    }
+
+    if (data.description) {
+      const el = findField(['#description', 'textarea[name="description"]', 'textarea[name*="description" i]', 'textarea[id*="description" i]', 'textarea[placeholder*="description" i]'])
+        || findByLabelText(/\bdescription\b/i, 'textarea');
+      if (el) { setVal(el, data.description); filled.push('Description'); }
+      else missing.push('Description');
+    }
+
+    if (zCfg.department) {
+      const deptEl = findField(['select[name*="department" i]', 'select[id*="department" i]', 'input[name*="department" i]'])
+        || findByLabelText(/\bdepartment\b/i, 'select, input');
+      if (deptEl) {
+        if (deptEl.tagName === 'SELECT' && selectOption(deptEl, zCfg.department)) filled.push('Department');
+        else if (deptEl.tagName === 'INPUT') { setVal(deptEl, zCfg.department); filled.push('Department'); }
+      }
+    }
+
+    const recTarget = zCfg.recipient || 'Anyone';
+    const recEl = findField(['select[name*="recipient" i]', 'select[id*="recipient" i]'])
+      || findByLabelText(/\brecipient\b/i, 'select');
+    if (recEl && selectOption(recEl, recTarget)) filled.push(`Recipient (${recTarget})`);
+
+    if (zCfg.storeCategory) {
+      const scEl = findField(['select[name*="store" i][name*="categor" i]', 'input[name*="store" i][name*="categor" i]'])
+        || findByLabelText(/\bstore\s*categor/i, 'select, input');
+      if (scEl) {
+        if (scEl.tagName === 'SELECT' && selectOption(scEl, zCfg.storeCategory)) filled.push('Store Category');
+        else if (scEl.tagName === 'INPUT') { setVal(scEl, zCfg.storeCategory); filled.push('Store Category'); }
+      }
+    }
+
+    if (zCfg.royalty !== undefined && zCfg.royalty !== '') {
+      const royEl = findField(['input[name*="royalty" i]', 'input[id*="royalty" i]'])
+        || findByLabelText(/\broyalty\b/i, 'input');
+      if (royEl) { setVal(royEl, String(zCfg.royalty)); filled.push(`Royalty (${zCfg.royalty}%)`); }
+    }
+
+    const gRadio = document.querySelector('input[type="radio"][name*="rat" i][value="G"], input[type="radio"][value="G"]');
+    if (gRadio && !gRadio.checked) { gRadio.click(); filled.push('Rated G'); }
+
+    if (data.settings && data.settings.agreeRights !== false) {
+      const agreeCb = document.querySelector('input[type="checkbox"][name*="agree" i], input[type="checkbox"][id*="agree" i], input[type="checkbox"][name*="rights" i]')
+        || [...document.querySelectorAll('input[type="checkbox"]')].find((cb) => {
+          const t = (cb.closest('label')?.textContent || cb.parentElement?.textContent || '').toLowerCase();
+          return t.includes('agree') || t.includes('right to sell') || t.includes('zazzle');
+        });
+      if (agreeCb && !agreeCb.checked) { agreeCb.click(); filled.push('Agreement'); }
+    }
+
+    if (data.autoSave) {
+      const findSaveBtn = () => [...document.querySelectorAll('button[type="submit"], input[type="submit"], button')].find((b) => {
+        if (b.disabled) return false;
+        const txt = (b.value || b.textContent || '').trim().toLowerCase();
+        return /^(post it|sell it|publish|save|done)\b/.test(txt);
+      }) || null;
+      let saveBtn = null;
+      for (let i = 0; i < 60; i++) {
+        await sleep(500);
+        saveBtn = findSaveBtn();
+        if (saveBtn) break;
+      }
+      if (saveBtn) {
+        const remaining = (Number(data.autoSaveDelayMs) || 0) - (Date.now() - fillerStartMs);
+        if (remaining > 0) await sleep(remaining);
+        saveBtn = findSaveBtn() || saveBtn;
+        saveBtn.click();
+        filled.push('Auto-posted');
+      } else {
+        missing.push('Post button not ready');
+      }
+    }
+
+    return { ok: filled.length > 0, filled, missing };
+  }
+
   window.PodFillers = Object.freeze({
     redbubble: fillRedbubble,
     teepublic: fillTeePublic,
     teepublicBulkAttach: attachTeePublicBulkFile,
-    zazzle: fillGenericPod,
+    zazzle: fillZazzle,
     society6: fillGenericPod,
     threadless: fillGenericPod,
   });

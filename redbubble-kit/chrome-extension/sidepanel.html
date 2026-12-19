@@ -41,9 +41,11 @@
 
   <main id="app">
     <section class="empty-state" id="empty-state">
-      <h2>Load your Redbubble listings</h2>
-      <p>Click <strong>Load Excel</strong> and choose the workbook from a dated batch. Select a listing to see its image path and ready-to-copy fields.</p>
-      <p>Use <strong>Load Folder</strong> for prepared artwork and its upload checklist.</p>
+      <h2>Load your POD listings</h2>
+      <p>Click <strong>Load Excel</strong> and choose a workbook, or <strong>Load Folder</strong> for auto-attach PNGs &amp; previews.</p>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button type="button" class="btn small" id="btn-sample-excel" title="Download a ready-to-fill sample Excel workbook">Download Sample Excel (.xlsx)</button>
+      </div>
       <div class="drop-zone" id="drop-zone">Drop a listings workbook or <code>listing.resolved.json</code> here</div>
     </section>
 
@@ -54,10 +56,14 @@
 
   <footer class="bottombar" id="bottombar" hidden>
     <span class="muted" id="footer-meta"></span>
-    <button type="button" class="btn small" id="btn-reset-checks">Clear checks</button>
+    <div class="btn-row" style="margin:0">
+      <button type="button" class="btn small" id="btn-sample-excel-footer" title="Download a ready-to-fill sample Excel workbook">Sample .xlsx</button>
+      <button type="button" class="btn small" id="btn-reset-checks">Clear checks</button>
+    </div>
   </footer>
 
   <script src="xlsx-import.js"></script>
+  <script src="xlsx-export.js"></script>
   <script src="fillers.js"></script>
   <script src="sidepanel.js"></script>
 </body>

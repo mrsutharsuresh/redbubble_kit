@@ -106,6 +106,24 @@
     templateUrl: NEW_WORK_URL,
     queueMode: 'assistive',
     tpUploadMode: 'bulk',
+    zazzle: {
+      productType: 'Mug',
+      appendProductToTitle: false,
+      department: 'Home & Living > Drinkware > Mugs',
+      recipient: 'Anyone',
+      storeCategory: '',
+      royalty: '10',
+    },
+  };
+  const ZAZZLE_PRODUCT_PRESETS = {
+    'From Sheet': '',
+    'Sticker': 'Crafts & Party Supplies > Stickers',
+    'Mug': 'Home & Living > Drinkware > Mugs',
+    'Greeting / Holiday Card': 'Invitations & Stationery > Cards',
+    'Poster / Wall Art': 'Home & Living > Home Decor > Posters',
+    'Ornament': 'Home & Living > Holiday Decor > Ornaments',
+    'Tote Bag': 'Accessories > Bags > Tote Bags',
+    'T-Shirt': 'Clothing & Shoes > T-Shirts',
   };
   let assistiveQueue = {
     active: false,
@@ -436,6 +454,11 @@
     };
 
     const isRedbubble = !uploadPrefs.platform || uploadPrefs.platform === 'redbubble';
+    const isZazzle = uploadPrefs.platform === 'zazzle';
+    const zCfg = uploadPrefs.zazzle || (uploadPrefs.zazzle = {
+      productType: 'Mug', appendProductToTitle: false,
+      department: 'Home & Living > Drinkware > Mugs', recipient: 'Anyone', storeCategory: '', royalty: '10',
+    });
     const summaryMeta = h('span', { className: 'muted' });
     const updateSummary = () => {
       const platLabel = getPlatform().label;
@@ -444,15 +467,87 @@
         const cCount = uploadPrefs.selectedCollections.length;
         const vis = uploadPrefs.visibility === 'Anybody (public)' ? 'Public' : 'Private';
         summaryMeta.textContent = `${platLabel} · Media (${mCount}) · Collections (${cCount}) · ${vis}`;
+      } else if (isZazzle) {
+        summaryMeta.textContent = `${platLabel} · ${zCfg.productType || 'From Sheet'} · ${zCfg.royalty || '10'}%`;
       } else {
         summaryMeta.textContent = `${platLabel} · Mature: ${uploadPrefs.matureContent}`;
       }
     };
     updateSummary();
 
+    let zazzleControls = null;
+    if (isZazzle) {
+      const prodSel = h('select', { className: 'url-input', 'aria-label': 'Zazzle product type' },
+        ...Object.keys(ZAZZLE_PRODUCT_PRESETS).map((k) => h('option', { value: k }, k)));
+      prodSel.value = zCfg.productType || 'Mug';
+      const deptInput = h('input', {
+        type: 'text', className: 'url-input',
+        value: zCfg.department || '',
+        placeholder: 'e.g. Home & Living > Drinkware > Mugs',
+        'aria-label': 'Zazzle department',
+      });
+      prodSel.addEventListener('change', () => {
+        zCfg.productType = prodSel.value;
+        const presetDept = ZAZZLE_PRODUCT_PRESETS[prodSel.value];
+        if (presetDept) {
+          zCfg.department = presetDept;
+          deptInput.value = presetDept;
+        }
+        saveState(PREFS_KEY, uploadPrefs);
+        updateSummary();
+      });
+      deptInput.addEventListener('change', () => {
+        zCfg.department = deptInput.value.trim();
+        saveState(PREFS_KEY, uploadPrefs);
+      });
+      const recSel = h('select', { className: 'url-input', 'aria-label': 'Zazzle recipient' },
+        ...['Anyone', 'Friend', 'Mom', 'Dad', 'Kids', 'Teacher', 'Couple', 'Coworker'].map((r) => h('option', { value: r }, r)));
+      recSel.value = zCfg.recipient || 'Anyone';
+      recSel.addEventListener('change', () => {
+        zCfg.recipient = recSel.value;
+        saveState(PREFS_KEY, uploadPrefs);
+      });
+      const storeCatInput = h('input', {
+        type: 'text', className: 'url-input',
+        value: zCfg.storeCategory || '',
+        placeholder: 'Optional store category (e.g. Christmas)',
+        'aria-label': 'Zazzle store category',
+      });
+      storeCatInput.addEventListener('change', () => {
+        zCfg.storeCategory = storeCatInput.value.trim();
+        saveState(PREFS_KEY, uploadPrefs);
+      });
+      const royaltyInput = h('input', {
+        type: 'number', className: 'url-input', min: '5', max: '99',
+        value: zCfg.royalty || '10',
+        'aria-label': 'Zazzle royalty percent',
+      });
+      royaltyInput.addEventListener('change', () => {
+        zCfg.royalty = royaltyInput.value.trim() || '10';
+        saveState(PREFS_KEY, uploadPrefs);
+        updateSummary();
+      });
+
+      zazzleControls = h('div', { className: 'field' },
+        h('div', { className: 'field-head' }, h('span', { className: 'muted' }, 'Target product type (single-product mode)')),
+        prodSel,
+        makePrefToggle('Append product type to title', !!zCfg.appendProductToTitle, (on) => {
+          zCfg.appendProductToTitle = on;
+        }),
+        h('div', { className: 'field-head', style: 'margin-top:6px' }, h('span', { className: 'muted' }, 'Department / Category')),
+        deptInput,
+        h('div', { className: 'field-head' }, h('span', { className: 'muted' }, 'Recipient')),
+        recSel,
+        h('div', { className: 'field-head' }, h('span', { className: 'muted' }, 'Store category')),
+        storeCatInput,
+        h('div', { className: 'field-head' }, h('span', { className: 'muted' }, 'Royalty %')),
+        royaltyInput);
+    }
+
     return h('section', { className: 'card card-accordion' },
-      h('details', { open: isRedbubble && !uploadPrefs.selectedCollections.length },
+      h('details', { open: (isRedbubble && !uploadPrefs.selectedCollections.length) || isZazzle },
         h('summary', {}, h('span', {}, 'Auto-click settings'), summaryMeta),
+        zazzleControls,
         isRedbubble ? h('div', { className: 'field' },
           h('div', { className: 'field-head' }, h('span', { className: 'muted' }, 'Media (up to 2)')),
           mediaChipsWrap) : null,
@@ -940,6 +1035,7 @@
       autoSave: isAutoSave,
       autoSaveDelayMs: isAutoSave ? randomDelayMs(isTpBulk ? 8000 : 55000, isTpBulk ? 14000 : 70000) : 0,
       skipImageUpload: isTpBulk && forQueue,
+      zazzle: uploadPrefs.zazzle,
       imageFile: matchedImageFile,
       settings: {
         media: uploadPrefs.media,
@@ -1837,6 +1933,10 @@
   els.btnLoadFolder.addEventListener('click', () => els.inputFolder.click());
   els.btnLoadJson.addEventListener('click', () => els.inputJson.click());
   els.btnLoadExcel.addEventListener('click', () => els.inputExcel.click());
+  const btnSampleEmpty = document.getElementById('btn-sample-excel');
+  const btnSampleFooter = document.getElementById('btn-sample-excel-footer');
+  if (btnSampleEmpty) btnSampleEmpty.addEventListener('click', () => window.PodXlsxExport && window.PodXlsxExport.downloadSampleWorkbook());
+  if (btnSampleFooter) btnSampleFooter.addEventListener('click', () => window.PodXlsxExport && window.PodXlsxExport.downloadSampleWorkbook());
   els.inputFolder.addEventListener('change', (e) => { loadFiles(e.target.files); e.target.value = ''; });
   els.inputJson.addEventListener('change', (e) => { loadFiles(e.target.files); e.target.value = ''; });
   els.inputExcel.addEventListener('change', (e) => { loadFiles(e.target.files); e.target.value = ''; });
