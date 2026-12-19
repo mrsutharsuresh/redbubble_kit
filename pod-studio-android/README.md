@@ -28,4 +28,4 @@ Android companion app that stays in sync with the POD Studio Chrome Extension (`
 
 1. Open `pod-studio-android/` in **Android Studio** (JDK 17+ and Android SDK 33; `local.properties` points to `C:\Users\Suresh\AppData\Local\Android\Sdk`).
 2. Let Gradle sync (it will run `syncExtensionAssets` before compiling).
-3. Run on a physical Android device or emulator (`minSdk 26`, `targetSdk 33`).
+3. Run on a physical Android device or emulator (supports Android 8.0+ / Android 12 (API 31–32) / Android 13 (API 33): `minSdk 26`, `targetSdk 33`).

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +14,7 @@ import android.webkit.*
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.documentfile.provider.DocumentFile
@@ -82,6 +84,16 @@ class MainActivity : AppCompatActivity() {
 
         setupWebView()
         setupControls()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.webView.canGoBack()) {
+                    binding.webView.goBack()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
         binding.webView.loadUrl(currentPlatform.uploadUrl)
     }
 
@@ -98,8 +110,8 @@ class MainActivity : AppCompatActivity() {
             allowFileAccess = true
             useWideViewPort = true
             loadWithOverviewMode = true
-            // Desktop-compatible Chrome UA so POD uploaders and human verification render cleanly
-            userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+            // Desktop/mobile Chrome UA without '; wv' so POD uploaders and human verification render cleanly
+            userAgentString = "Mozilla/5.0 (Linux; Android ${Build.VERSION.RELEASE}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
         }
 
         binding.webView.webChromeClient = object : WebChromeClient() {
@@ -110,11 +122,16 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 fileChooserCallback?.onReceiveValue(null)
                 fileChooserCallback = filePathCallback
-                val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                val fallbackIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "image/*"
                 }
-                webFileChooserLauncher.launch(intent)
+                val intent = fileChooserParams?.createIntent() ?: fallbackIntent
+                try {
+                    webFileChooserLauncher.launch(intent)
+                } catch (_: Exception) {
+                    webFileChooserLauncher.launch(fallbackIntent)
+                }
                 return true
             }
         }
