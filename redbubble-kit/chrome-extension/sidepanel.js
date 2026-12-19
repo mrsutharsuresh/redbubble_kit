@@ -996,10 +996,32 @@
     }
     const attachFn = window.PodFillers && window.PodFillers.teepublicBulkAttach;
     if (!attachFn) return;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const getBulkState = async () => {
+      try {
+        const res = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          world: 'MAIN',
+          func: () => {
+            const pubIds = (document.querySelector('#public_ids')?.value || '').split(',').map((s) => s.trim()).filter(Boolean).length;
+            const tiles = document.querySelectorAll('.jsBulkUploaderImages > *').length;
+            const statusTxt = (document.querySelector('.jsBulkUploaderStatus')?.textContent || '').toLowerCase();
+            const uploading = /uploading|processing|%\b/.test(statusTxt)
+              || !!document.querySelector('.jsBulkUploader .progress:not([style*="display: none"]), .jsBulkUploader .uploading');
+            return { pubIds, tiles, uploading };
+          },
+        });
+        return (res && res[0] && res[0].result) || { pubIds: 0, tiles: 0, uploading: false };
+      } catch (_) {
+        return { pubIds: 0, tiles: 0, uploading: false };
+      }
+    };
+
     let attached = 0;
     for (const item of items) {
       attached += 1;
-      statusEl.textContent = `Attaching ${attached}/${items.length}: ${item.file.name}…`;
+      const before = await getBulkState();
+      statusEl.textContent = `Uploading ${attached}/${items.length}: ${item.file.name}…`;
       statusEl.className = 'autofill-status ok';
       statusEl.hidden = false;
       const b64 = await bufferToBase64(item.file);
@@ -1015,9 +1037,18 @@
         statusEl.className = 'autofill-status err';
         return;
       }
-      await new Promise((r) => setTimeout(r, 250));
+      // Wait for TeePublic to finish uploading this PNG before moving to the next
+      for (let poll = 0; poll < 120; poll++) {
+        await sleep(500);
+        const now = await getBulkState();
+        if (now.pubIds > before.pubIds || (now.tiles > before.tiles && !now.uploading)) {
+          break;
+        }
+      }
+      statusEl.textContent = `Uploaded ${attached}/${items.length} — waiting 1s…`;
+      await sleep(1000);
     }
-    statusEl.textContent = `Attached ${attached} PNG(s)! Wait for uploads to finish, click GET STARTED, then click Start assistive queue.`;
+    statusEl.textContent = `Uploaded ${attached} PNG(s)! Click GET STARTED, then click Start assistive queue.`;
     statusEl.className = 'autofill-status ok';
   }
 
