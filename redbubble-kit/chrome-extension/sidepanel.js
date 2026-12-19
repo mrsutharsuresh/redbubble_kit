@@ -16,8 +16,9 @@
     teepublic: {
       label: 'TeePublic',
       uploadUrl: 'https://www.teepublic.com/design/quick_create',
+      bulkUrl: 'https://www.teepublic.com/designs/bulk_uploader',
       hostRegex: /^https:\/\/(www\.)?teepublic\.com\//i,
-      uploaderRegex: /(\/designs\/\d+\/edit\b|\/designs?\/new\b)/i,
+      uploaderRegex: /(\/designs\/\d+\/edit\b|\/designs?\/new\b|\/designs\/bulk_uploader\b)/i,
       postSaveRegex: /(\/t-shirt\/|\/designs\/\d+\b(?!\/edit)|\/stores\/|\/user\/|\/account\/)/i,
     },
     zazzle: {
@@ -104,6 +105,7 @@
     agreeRights: true,
     templateUrl: NEW_WORK_URL,
     queueMode: 'assistive',
+    tpUploadMode: 'bulk',
   };
   let assistiveQueue = {
     active: false,
@@ -876,18 +878,68 @@
     selectWorkbookWork(activeId);
   }
 
+  async function attachTeePublicBulk25(statusEl) {
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.scripting) return;
+    if (!excelQueue) return;
+    const pending = works.filter((w) => !excelQueue.uploaded.has(w.id)).slice(0, 25);
+    const items = pending.map((w) => {
+      const dp = w.row.relativePath || w.row.image;
+      return { work: w, file: loadedImageFiles.get(dp) || loadedImageFiles.get(w.row.image) || null };
+    }).filter((x) => x.file);
+    if (!items.length) {
+      statusEl.textContent = 'No pending PNGs in memory. Click Load Folder first.';
+      statusEl.className = 'autofill-status err';
+      statusEl.hidden = false;
+      return;
+    }
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || !tab.id || !/teepublic\.com\/designs\/bulk_uploader/i.test(tab.url || '')) {
+      statusEl.textContent = 'Open https://www.teepublic.com/designs/bulk_uploader first.';
+      statusEl.className = 'autofill-status err';
+      statusEl.hidden = false;
+      return;
+    }
+    const attachFn = window.PodFillers && window.PodFillers.teepublicBulkAttach;
+    if (!attachFn) return;
+    let attached = 0;
+    for (const item of items) {
+      attached += 1;
+      statusEl.textContent = `Attaching ${attached}/${items.length}: ${item.file.name}…`;
+      statusEl.className = 'autofill-status ok';
+      statusEl.hidden = false;
+      const b64 = await bufferToBase64(item.file);
+      const res = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        world: 'MAIN',
+        func: attachFn,
+        args: [{ imageBase64: b64, imageName: item.file.name, imageType: item.file.type || 'image/png' }],
+      });
+      const out = res && res[0] && res[0].result;
+      if (!out || !out.ok) {
+        statusEl.textContent = (out && out.error) || `Failed attaching ${item.file.name}.`;
+        statusEl.className = 'autofill-status err';
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    statusEl.textContent = `Attached ${attached} PNG(s)! Wait for uploads to finish, click GET STARTED, then click Start assistive queue.`;
+    statusEl.className = 'autofill-status ok';
+  }
+
   function buildWorkbookPayload(work, forQueue = false) {
     const row = work.row;
     const displayPath = row.relativePath || row.image;
     const matchedImageFile = loadedImageFiles.get(displayPath) || loadedImageFiles.get(row.image) || null;
     const isAutoSave = !!(forQueue && uploadPrefs.queueMode === 'auto_save');
+    const isTpBulk = (uploadPrefs.platform === 'teepublic' && (uploadPrefs.tpUploadMode || 'bulk') === 'bulk');
     return {
       title: row.title,
       tags: row.tags,
       description: row.description,
       backgroundColor: '#000000',
       autoSave: isAutoSave,
-      autoSaveDelayMs: isAutoSave ? randomDelayMs(55000, 70000) : 0,
+      autoSaveDelayMs: isAutoSave ? randomDelayMs(isTpBulk ? 8000 : 55000, isTpBulk ? 14000 : 70000) : 0,
+      skipImageUpload: isTpBulk && forQueue,
       imageFile: matchedImageFile,
       settings: {
         media: uploadPrefs.media,
@@ -996,18 +1048,40 @@
     }
     const current = works.find((w) => w.id === activeId);
     if (!current) return;
-    if (matchedPlat && matchedPlat[0] === 'teepublic' && !matchedPlat[1].uploaderRegex.test(tab.url)) {
-      assistiveQueue = {
-        active: true,
-        tabId: tab.id,
-        phase: 'waiting_next_load',
-        statusText: `Creating new TeePublic design for #${current.number}…`,
-        isError: false,
-        timerId: null,
-      };
-      renderSelected();
-      chrome.tabs.update(tab.id, { url: matchedPlat[1].uploadUrl });
-      return;
+    if (matchedPlat && matchedPlat[0] === 'teepublic') {
+      const isBulkMode = (uploadPrefs.tpUploadMode || 'bulk') === 'bulk';
+      if (!isBulkMode && !matchedPlat[1].uploaderRegex.test(tab.url)) {
+        assistiveQueue = {
+          active: true,
+          tabId: tab.id,
+          phase: 'waiting_next_load',
+          statusText: `Creating new TeePublic design for #${current.number}…`,
+          isError: false,
+          timerId: null,
+        };
+        renderSelected();
+        chrome.tabs.update(tab.id, { url: matchedPlat[1].uploadUrl });
+        return;
+      }
+      if (isBulkMode && /\/designs\/bulk_uploader\b/i.test(tab.url)) {
+        // Check if Stage 1 dropzone is still visible (user hasn't clicked GET STARTED yet)
+        const check = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          world: 'MAIN',
+          func: () => {
+            const dz = document.querySelector('#bulk_uploader .jsBulkUploaderDropzone');
+            const ed = document.querySelector('#product-editor');
+            const dzVis = dz && window.getComputedStyle(dz).display !== 'none';
+            const edVis = ed && window.getComputedStyle(ed).display !== 'none';
+            return { dzVis: !!dzVis, edVis: !!edVis };
+          },
+        });
+        const st = check && check[0] && check[0].result;
+        if (st && st.dzVis && !st.edVis) {
+          stopAssistiveQueue('Attach 25 PNGs, wait for uploads, and click GET STARTED first.', true);
+          return;
+        }
+      }
     }
     const isAutoSave = uploadPrefs.queueMode === 'auto_save';
     const payload = buildWorkbookPayload(current, true);
@@ -1046,8 +1120,12 @@
       const url = changeInfo.url || tab?.url || '';
       if (assistiveQueue.phase === 'waiting_save') {
         const matched = Object.values(POD_PLATFORMS).find((p) => p.hostRegex.test(url));
+        const isTpBulkStage2Reload = matched && matched.label === 'TeePublic'
+          && (uploadPrefs.tpUploadMode || 'bulk') === 'bulk'
+          && /\/designs\/bulk_uploader\b/i.test(url)
+          && changeInfo.status === 'complete';
         const isPostSave = matched && !matched.uploaderRegex.test(url) && matched.postSaveRegex.test(url);
-        if (!isPostSave) {
+        if (!isPostSave && !isTpBulkStage2Reload) {
           if (changeInfo.status === 'complete' && matched && !matched.uploaderRegex.test(url)) {
             if (await checkTabServerError(tabId)) {
               recoverFromServerError(tabId, matched, '500 error after save');
@@ -1069,24 +1147,31 @@
           stopAssistiveQueue('All listings in this queue are marked uploaded!');
           return;
         }
-        const gapMs = randomDelayMs(30000, 38000);
-        assistiveQueue.phase = 'cooldown_next';
-        assistiveQueue.statusText = `Saved! Waiting ${Math.round(gapMs / 1000)}s before loading #${nextWork.number}…`;
-        assistiveQueue.isError = false;
-        setQueueCountdown(gapMs, 'to load new art');
-        renderSelected();
-        const targetUrl = (matched && matched.hostRegex.test(uploadPrefs.templateUrl || '') && !/teepublic\.com\/designs\/\d+\/edit/i.test(uploadPrefs.templateUrl || ''))
-          ? uploadPrefs.templateUrl
-          : (matched ? matched.uploadUrl : getPlatform().uploadUrl);
-        assistiveQueue.timerId = setTimeout(() => {
-          if (!assistiveQueue.active) return;
-          assistiveQueue.timerId = null;
+        if (isTpBulkStage2Reload) {
+          // Bulk Stage 2 already navigated to the next design; autofill it after settle.
           assistiveQueue.phase = 'waiting_next_load';
-          assistiveQueue.statusText = `Opening template for #${nextWork.number}…`;
+        } else {
+          const gapMs = randomDelayMs(30000, 38000);
+          assistiveQueue.phase = 'cooldown_next';
+          assistiveQueue.statusText = `Saved! Waiting ${Math.round(gapMs / 1000)}s before loading #${nextWork.number}…`;
+          assistiveQueue.isError = false;
+          setQueueCountdown(gapMs, 'to load new art');
           renderSelected();
-          chrome.tabs.update(tabId, { url: targetUrl });
-        }, gapMs);
-      } else if (assistiveQueue.phase === 'waiting_next_load') {
+          const targetUrl = (matched && matched.hostRegex.test(uploadPrefs.templateUrl || '') && !/teepublic\.com\/designs\/\d+\/edit/i.test(uploadPrefs.templateUrl || ''))
+            ? uploadPrefs.templateUrl
+            : (matched ? matched.uploadUrl : getPlatform().uploadUrl);
+          assistiveQueue.timerId = setTimeout(() => {
+            if (!assistiveQueue.active) return;
+            assistiveQueue.timerId = null;
+            assistiveQueue.phase = 'waiting_next_load';
+            assistiveQueue.statusText = `Opening template for #${nextWork.number}…`;
+            renderSelected();
+            chrome.tabs.update(tabId, { url: targetUrl });
+          }, gapMs);
+          return;
+        }
+      }
+      if (assistiveQueue.phase === 'waiting_next_load') {
         const matched = Object.values(POD_PLATFORMS).find((p) => p.hostRegex.test(url));
         const onUploader = matched && matched.uploaderRegex.test(url);
         if (changeInfo.status !== 'complete') return;
@@ -1218,6 +1303,21 @@
       return h('label', { className: 'toggle-inline' }, r, label);
     };
 
+    const isTeePublic = getPlatform().label === 'TeePublic';
+    const isTpBulk = isTeePublic && (uploadPrefs.tpUploadMode || 'bulk') === 'bulk';
+    const makeTpModeRadio = (mode, label) => {
+      const r = h('input', { type: 'radio', name: 'tp-upload-mode', value: mode });
+      r.checked = (uploadPrefs.tpUploadMode || 'bulk') === mode;
+      r.addEventListener('change', () => {
+        if (!r.checked) return;
+        uploadPrefs.tpUploadMode = mode;
+        saveState(PREFS_KEY, uploadPrefs);
+        renderSelected();
+      });
+      return h('label', { className: 'toggle-inline' }, r, label);
+    };
+    const bulkAttachStatus = h('div', { className: 'autofill-status', hidden: true });
+
     const assistiveCard = h('section', { className: 'card card-accordion' },
       h('details', { open: true },
         h('summary', {},
@@ -1226,6 +1326,14 @@
             assistiveQueue.active
               ? (uploadPrefs.queueMode === 'auto_save' ? 'Armed · Auto-Save' : 'Armed · Manual Save')
               : 'Off')),
+        isTeePublic ? h('div', { className: 'field', style: 'padding-top:0; border-top:0' },
+          h('div', { className: 'btn-row' },
+            makeTpModeRadio('bulk', 'Bulk (25 PNGs · Default)'),
+            makeTpModeRadio('single', 'One-by-One (Backup)')),
+          isTpBulk ? h('div', { className: 'btn-row' },
+            h('a', { className: 'btn small', href: POD_PLATFORMS.teepublic.bulkUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Open Bulk Uploader'),
+            h('button', { type: 'button', className: 'btn small primary', onclick: () => attachTeePublicBulk25(bulkAttachStatus) }, 'Attach 25 PNGs')) : null,
+          bulkAttachStatus) : null,
         h('div', { className: 'btn-row', style: 'margin-bottom:6px' },
           makeQueueModeRadio('assistive', 'Assistive (Manual Save)'),
           makeQueueModeRadio('auto_save', 'Auto-Save / Publish')),

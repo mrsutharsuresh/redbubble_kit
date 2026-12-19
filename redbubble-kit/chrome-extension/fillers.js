@@ -373,15 +373,18 @@
     const filled = [];
     const missing = [];
 
-    if (data.imageBase64 && data.imageName) {
-      const fileInput = findField([
+    if (!data.skipImageUpload && data.imageBase64 && data.imageName) {
+      const bulkEditorActive = !isVisible(document.querySelector('#bulk_uploader .jsBulkUploaderDropzone'))
+        && isVisible(document.querySelector('#product-editor'))
+        && !!document.querySelector('a[href*="change"], button, img');
+      const fileInput = !bulkEditorActive ? findField([
         'input[type="file"].m-uploader__dropzone-input.jsUploaderFileInput',
         'input[type="file"].jsUploaderFileInput',
         '#design_file',
         'input[name="design[file]"]',
         'input[type="file"][accept*="image"]',
         'input[type="file"]',
-      ]);
+      ]) : null;
       if (fileInput) {
         const bin = atob(data.imageBase64);
         const bytes = new Uint8Array(bin.length);
@@ -401,7 +404,7 @@
             await sleep(500);
           }
         }
-      } else {
+      } else if (!bulkEditorActive) {
         missing.push('PNG input');
       }
     }
@@ -734,9 +737,33 @@
     return { ok: filled.length > 0, filled, missing };
   }
 
+  function attachTeePublicBulkFile(data) {
+    const fileInput = document.querySelector('input[type="file"].jsBulkFileInput')
+      || document.querySelector('#bulk_uploader input[type="file"]')
+      || document.querySelector('input[type="file"][multiple]');
+    if (!fileInput || fileInput.disabled) {
+      return { ok: false, error: 'Bulk file input (.jsBulkFileInput) not found on this page.' };
+    }
+    const bin = atob(data.imageBase64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const file = new File([bytes], data.imageName, { type: data.imageType || 'image/png' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    fileInput.files = dt.files;
+    const jq = window.jQuery || window.$;
+    if (jq && (jq(fileInput).data('blueimp-fileupload') || jq(fileInput).data('fileupload'))) {
+      jq(fileInput).fileupload('add', { files: [file] });
+    } else {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return { ok: true };
+  }
+
   window.PodFillers = Object.freeze({
     redbubble: fillRedbubble,
     teepublic: fillTeePublic,
+    teepublicBulkAttach: attachTeePublicBulkFile,
     zazzle: fillGenericPod,
     society6: fillGenericPod,
     threadless: fillGenericPod,
