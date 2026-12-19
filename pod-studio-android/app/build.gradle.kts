@@ -1,0 +1,56 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+val syncExtensionAssets by tasks.registering(Copy::class) {
+    from("../../redbubble-kit/chrome-extension") {
+        include("fillers.js", "xlsx-import.js", "xlsx-export.js")
+    }
+    into("src/main/assets/extension")
+}
+
+tasks.named("preBuild") {
+    dependsOn(syncExtensionAssets)
+}
+
+android {
+    namespace = "com.sutharworks.podstudio"
+    compileSdk = 33
+
+    defaultConfig {
+        applicationId = "com.sutharworks.podstudio"
+        minSdk = 26
+        targetSdk = 33
+        versionCode = 1
+        versionName = "1.4.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        viewBinding = true
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.10.1")
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("com.google.android.material:material:1.9.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    implementation("androidx.documentfile:documentfile:1.0.1")
+}
