@@ -189,6 +189,81 @@
       else missing.push('Description');
     }
 
+    // Optional localized Redbubble fields (de, fr, es only; artwork languages like zh stay in default fields)
+    const REDBUBBLE_LOCALES = ['de', 'fr', 'es'];
+    const LOCALE_LABELS = {
+      de: /\b(german|deutsch)\b/i,
+      fr: /\b(french|fran[cç]ais)\b/i,
+      es: /\b(spanish|espa[nñ]ol)\b/i,
+    };
+    const localeList = [];
+    if (Array.isArray(data.translations)) {
+      for (const tr of data.translations) {
+        const lang = String(tr?.language || '').trim().toLowerCase();
+        if (REDBUBBLE_LOCALES.includes(lang)) localeList.push({ lang, ...tr });
+      }
+    } else if (data.translations && typeof data.translations === 'object') {
+      for (const lang of REDBUBBLE_LOCALES) {
+        if (data.translations[lang]) localeList.push({ lang, ...data.translations[lang] });
+      }
+    }
+    if (localeList.length) {
+      const filledLocales = [];
+      for (const tr of localeList) {
+        const { lang } = tr;
+        let titleEl = findField([`#work_title_${lang}`, `input[name="work[title_${lang}]"]`]);
+        let descEl = findField([`#work_description_${lang}`, `textarea[name="work[description_${lang}]"]`]);
+        if (!titleEl && !descEl) {
+          const toggle = document.querySelector(
+            `[data-lang="${lang}"], [data-locale="${lang}"], input[type="checkbox"][value="${lang}"], a[href="#${lang}"]`
+          ) || [...document.querySelectorAll('button, summary, label, a, [role="tab"]')].find(
+            (el) => LOCALE_LABELS[lang].test((el.textContent || '').trim())
+          );
+          if (toggle) {
+            toggle.click();
+            await sleep(150);
+            titleEl = findField([`#work_title_${lang}`, `input[name="work[title_${lang}]"]`]);
+            descEl = findField([`#work_description_${lang}`, `textarea[name="work[description_${lang}]"]`]);
+          }
+        }
+        let anyLocaleField = false;
+        if (tr.title && titleEl) {
+          setFieldValue(titleEl, tr.title);
+          anyLocaleField = true;
+        }
+        const trTags = Array.isArray(tr.tags)
+          ? tr.tags.map((t) => String(t || '').trim()).filter(Boolean)
+          : String(tr.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
+        if (trTags.length) {
+          const trMainTagEl = findField([`#main-tag-${lang}`]);
+          const trTagsEl = findField([`#supporting-tags-${lang}`, `#work_tag_field_${lang}`], trMainTagEl ? [trMainTagEl] : []);
+          if (trMainTagEl) {
+            await clearExistingTagPills(trMainTagEl);
+            await fillContentEditableAndEnter(trMainTagEl, trTags[0]);
+            anyLocaleField = true;
+          }
+          const trSupporting = trMainTagEl ? trTags.slice(1) : trTags;
+          if (trTagsEl && trSupporting.length) {
+            if (trTagsEl.isContentEditable || trTagsEl.getAttribute('contenteditable') === 'true') {
+              await clearExistingTagPills(trTagsEl);
+              await fillContentEditableAndEnter(trTagsEl, trSupporting.join(', '));
+            } else {
+              setFieldValue(trTagsEl, trSupporting.join(', '));
+            }
+            anyLocaleField = true;
+          }
+        }
+        if (tr.description && descEl) {
+          setFieldValue(descEl, tr.description);
+          anyLocaleField = true;
+        }
+        if (anyLocaleField) filledLocales.push(lang.toUpperCase());
+      }
+      if (filledLocales.length) {
+        filled.push(`Translations (${filledLocales.join(', ')})`);
+      }
+    }
+
     const bgColor = data.backgroundColor || '#000000';
     const globalColorInput = document.querySelector('input.background-color-global');
     const globalColorSetting = document.querySelector('.global-background-color-setting');

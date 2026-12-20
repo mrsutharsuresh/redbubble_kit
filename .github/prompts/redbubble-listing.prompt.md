@@ -13,10 +13,11 @@ Write `listing.json` for the Redbubble artwork folder the user names, then prepa
    - `tags`: 10 to 15 unique lowercase search phrases, ≤50 chars each, no trademarks and no product/promo filler (`sticker`, `t-shirt`, `gift`, `redbubble`). Put the strongest buyer search phrase first (main tag).
    - `mainImage`: the highest-resolution image that fits the primary products.
    - `template` (optional): pick a matching `id` from `sellerProfile.templates` if appropriate (or omit to let `prepare` auto-match).
-   - `translations` (optional): include `de`, `fr`, `es` only if the user asks for localized copy.
+   - Check the printed text against its intended spelling and script before writing copy. For a relevant non-English artwork language, add that language alongside English in the default title, description, and tags within the field limits.
+   - `translations`: include German (`de`), French (`fr`), and Spanish (`es`) with localized titles, descriptions, and tags.
    - `products`: only product groups that suit the artwork and satisfy `eligibleProducts` (or `stickerSizes`) from `inspect`. Use `status` `on`, `optional`, or `off` (set Magnet `off` if the sticker image is under 2800×2800 px). Keep `instructions` short and practical (placement, background/garment color). Set `image` only when a different file in the folder replaces the image for that group.
    - `settings`: pick `defaultProduct` from the schema's options, at most 2 `media` options, `collection` from `sellerProfile.collections` when one fits (or omit `collection`), `visibility` `"Anybody (public)"` (or `"Only You (private)"` if staging privately first), and `matureContent` `"No"` (or `"Yes"` if the artwork requires it).
 4. Run `python redbubble-kit\redbubble_kit.py prepare "<folder>" --json`. Fix any listing validation errors and review any `[Screen HIGH/MEDIUM/LOW]` screening warnings, then re-run until clean. Report image warnings clearly without editing original PNGs.
-5. Give the user the path to `upload-kit\upload-sheet.html` (and note they can also open it in the Chrome Side Panel Companion) plus any warnings or cleaned files.
+5. Follow the [independent text review](../../WORKFLOW.md#independent-review-of-non-english-artwork-text) for any final PNG containing non-English text. This step also applies to existing listings and product-specific PNGs. Return the path to `upload-kit\upload-sheet.html` and identify any pending reviews before labeling it ready.
 
 Never open Redbubble, sign in, or fill in its uploader. Redbubble's Community and Content Guidelines prohibit uploading or managing works with scripts or automated tools, so the user uploads by hand from the sheet.

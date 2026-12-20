@@ -70,6 +70,7 @@
   const getPlatform = () => POD_PLATFORMS[uploadPrefs.platform] || POD_PLATFORMS.redbubble;
   const isSupportedPodUrl = (url) => Object.values(POD_PLATFORMS).some((p) => p.hostRegex.test(String(url || '')));
   const LANG_NAMES = { de: 'Deutsch (DE)', fr: 'Français (FR)', es: 'Español (ES)' };
+  const LANGUAGE_NAMES = new Intl.DisplayNames(['en'], { type: 'language' });
   const DAILY_LIMIT = 30;
   const EXCEL_QUEUE_KEY = 'rbcomp:active-excel:v1';
   const PREFS_KEY = 'rbcomp:upload-prefs:v1';
@@ -286,7 +287,9 @@
         if (!fillerFunc) {
           return { ok: false, message: `No filler available for ${platLabel}.` };
         }
-        const runPayload = platKey === 'zazzle' ? { ...payload, maxTags: 10 } : payload;
+        const runPayload = { ...payload };
+        if (platKey !== 'redbubble') delete runPayload.translations;
+        if (platKey === 'zazzle') runPayload.maxTags = 10;
         try {
           const results = await chrome.scripting.executeScript({
             target: { tabId: tab.id },
@@ -1062,6 +1065,7 @@
       title: row.title,
       tags: row.tags,
       description: row.description,
+      translations: Array.isArray(row.translations) && row.translations.length ? row.translations : undefined,
       backgroundColor: '#000000',
       autoSave: isAutoSave,
       autoSaveDelayMs: isAutoSave ? randomDelayMs(isTpBulk ? 8000 : 55000, isTpBulk ? 14000 : 70000) : 0,
@@ -1366,6 +1370,21 @@
     const showField = (label, value, copyLabel, className = 'field-val') => h('div', { className: 'field' },
       h('div', { className: 'field-head' }, h('strong', {}, label), makeCopyBtn(value, copyLabel)),
       h('div', { className }, value));
+    const renderWorkbookTranslation = ({ language, title, description, tags }) => {
+      const platformLanguage = Object.hasOwn(LANG_NAMES, language);
+      const name = platformLanguage ? LANG_NAMES[language] : `${LANGUAGE_NAMES.of(language)} (${language.toUpperCase()})`;
+      const [trMainTag, ...trOtherTags] = tags || [];
+      return h('div', { className: 'subcard' },
+        h('div', { className: 'subcard-head' }, name),
+        h('p', { className: 'muted' }, platformLanguage
+          ? 'Copy to the corresponding language section in Redbubble.'
+          : 'Artwork language · included in the default bilingual listing fields.'),
+        title ? showField('Title', title, 'Copy title') : null,
+        trMainTag ? showField('Main tag', trMainTag, 'Copy main tag') : null,
+        trOtherTags.length ? showField('Supporting tags', trOtherTags.join(', '), 'Copy supporting tags') : null,
+        description ? showField('Description', description, 'Copy description') : null);
+    };
+    const translations = row.translations || [];
     const step = (label, adjacent) => h('button', {
       type: 'button', className: 'btn', disabled: !adjacent,
       onclick: () => selectWorkbookWork(adjacent.id),
@@ -1533,7 +1552,10 @@
     els.workView.replaceChildren(
       assistiveCard,
       buildUploadOptionsCard(autofillStatus),
-      artworkCard
+      artworkCard,
+      ...(getPlatform().label === 'Redbubble' && translations.length ? [h('section', { className: 'card' },
+        h('h3', {}, 'Localized listing text'),
+        ...translations.map(renderWorkbookTranslation))] : [])
     );
     els.execDock.hidden = false;
     els.execDock.replaceChildren(
@@ -1697,6 +1719,7 @@
           title: listing.title,
           tags,
           description: listing.description,
+          translations: listing.translations || undefined,
           backgroundColor: '#000000',
           settings: {
             ...settings,

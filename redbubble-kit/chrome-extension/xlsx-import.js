@@ -1,9 +1,10 @@
 (() => {
   'use strict';
 
-  const HEADERS = [
+  const LISTING_HEADERS = [
     'Date', 'Topic', 'Title', 'Description', 'Tags', 'Image file (relative)', 'Image path (Windows)',
   ];
+  const TRANSLATION_HEADERS = ['Image file (relative)', 'Language', 'Title', 'Description', 'Tags'];
   const HEADER_ROW = 4;
   const MAX_LISTINGS = 30;
   const MAX_ARCHIVE_BYTES = 8 * 1024 * 1024;
@@ -267,8 +268,7 @@
     return pieces.map(decodeCellText).join('');
   }
 
-  function readCell(cell, sharedStrings, address) {
-    const location = `Listings cell ${address}`;
+  function readCell(cell, sharedStrings, location) {
     require(!children(cell, 'f').length, `${location} contains a formula. Paste its value as plain text or a date.`);
     const type = cell.getAttribute('t') || 'n';
     const values = children(cell, 'v');
@@ -329,39 +329,39 @@
       `Listings cell G${rowNumber} must end with the image filename from F${rowNumber}.`);
   }
 
-  function readListings(sheet, sharedStrings, date1904) {
+  function* readRows(sheet, sheetName, headers, sharedStrings) {
     const sheetData = children(sheet, 'sheetData');
-    require(sheetData.length === 1, 'The Listings worksheet is missing its cell data.');
-    const listings = [];
-    const images = new Map();
+    require(sheetData.length === 1, `The ${sheetName} worksheet is missing its cell data.`);
+    const lastColumn = String.fromCharCode(64 + headers.length);
+    const headerError = `The ${sheetName} worksheet needs the daily batch headers in A4:${lastColumn}4.`;
     let previousRow = 0;
     let foundHeader = false;
 
     for (const row of children(sheetData[0], 'row')) {
       const rowNumber = Number(row.getAttribute('r'));
       require(Number.isInteger(rowNumber) && rowNumber > previousRow && rowNumber <= 1_048_576,
-        'The Listings worksheet contains invalid or out-of-order row numbers.');
+        `The ${sheetName} worksheet contains invalid or out-of-order row numbers.`);
       previousRow = rowNumber;
       if (rowNumber < HEADER_ROW) continue;
-      if (rowNumber > HEADER_ROW) require(foundHeader, 'The Listings worksheet needs the daily batch headers in A4:G4.');
+      if (rowNumber > HEADER_ROW) require(foundHeader, headerError);
 
-      const cells = Array.from({ length: HEADERS.length }, () => ({ text: '', type: 'str' }));
+      const cells = Array.from({ length: headers.length }, () => ({ text: '', type: 'str' }));
       const occupied = new Set();
       for (const cell of children(row, 'c')) {
         const address = cell.getAttribute('r') || '';
         const match = /^([A-Z]{1,3})([1-9]\d*)$/.exec(address);
         require(match && Number(match[2]) === rowNumber && !occupied.has(address),
-          `Listings row ${rowNumber} contains an invalid or duplicate cell address.`);
+          `${sheetName} row ${rowNumber} contains an invalid or duplicate cell address.`);
         occupied.add(address);
-        if (match[1].length !== 1 || match[1] > 'G') continue;
+        if (match[1].length !== 1 || match[1] > lastColumn) continue;
         const index = match[1].charCodeAt(0) - 65;
-        cells[index] = readCell(cell, sharedStrings, address);
+        cells[index] = readCell(cell, sharedStrings, `${sheetName} cell ${address}`);
       }
 
       if (rowNumber === HEADER_ROW) {
-        HEADERS.forEach((header, index) => {
+        headers.forEach((header, index) => {
           const column = String.fromCharCode(65 + index);
-          require(cells[index].text === header, `Listings cell ${column}4 needs the header "${header}".`);
+          require(cells[index].text === header, `${sheetName} cell ${column}4 needs the header "${header}".`);
         });
         foundHeader = true;
         continue;
@@ -369,21 +369,39 @@
 
       const values = cells.map(({ text }) => text.trim());
       if (!values.some(Boolean)) continue;
+      values.forEach((value, index) => {
+        require(!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value),
+          `${sheetName} row ${rowNumber} contains invalid characters in "${headers[index]}".`);
+      });
+      yield { rowNumber, values, firstCellType: cells[0].type };
+    }
+
+    require(foundHeader, headerError);
+  }
+
+  function readMetadata(title, description, tagValue, location, rowNumber) {
+    require([...title].length <= 100, `${location} cell C${rowNumber} needs a title of 100 characters or fewer.`);
+    require([...description].length <= 250, `${location} cell D${rowNumber} needs a description of 250 characters or fewer.`);
+    if (!tagValue) return { title, description, tags: [] };
+    const tags = tagValue.split(',').map((tag) => tag.trim());
+    require(tags.length <= 15 && tags.every((tag) => tag && [...tag].length <= 50),
+      `${location} cell E${rowNumber} needs 1–15 comma-separated tags of at most 50 characters each.`);
+    require(new Set(tags.map((tag) => tag.toLowerCase())).size === tags.length,
+      `${location} cell E${rowNumber} contains duplicate tags.`);
+    return { title, description, tags };
+  }
+
+  function readListings(sheet, sharedStrings, date1904) {
+    const listings = [];
+    const images = new Map();
+    for (const { rowNumber, values, firstCellType } of readRows(sheet, 'Listings', LISTING_HEADERS, sharedStrings)) {
       require(listings.length < MAX_LISTINGS,
         `Listings row ${rowNumber} exceeds the ${MAX_LISTINGS}-listing daily batch limit.`);
       values.forEach((value, index) => {
-        require(value, `Listings row ${rowNumber} is missing "${HEADERS[index]}".`);
-        require(!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value),
-          `Listings row ${rowNumber} contains invalid characters in "${HEADERS[index]}".`);
+        require(value, `Listings row ${rowNumber} is missing "${LISTING_HEADERS[index]}".`);
       });
       const [dateValue, topic, title, description, tagValue, image, imagePath] = values;
-      require([...title].length <= 100, `Listings cell C${rowNumber} needs a title of 100 characters or fewer.`);
-      require([...description].length <= 250, `Listings cell D${rowNumber} needs a description of 250 characters or fewer.`);
-      const tags = tagValue.split(',').map((tag) => tag.trim());
-      require(tags.length <= 15 && tags.every((tag) => tag && [...tag].length <= 50),
-        `Listings cell E${rowNumber} needs 1–15 comma-separated tags of at most 50 characters each.`);
-      require(new Set(tags.map((tag) => tag.toLowerCase())).size === tags.length,
-        `Listings cell E${rowNumber} contains duplicate tags.`);
+      const metadata = readMetadata(title, description, tagValue, 'Listings', rowNumber);
       require(/\.png$/i.test(image) && validWindowsName(image),
         `Listings cell F${rowNumber} needs a plain .png filename.`);
       const nameKey = imageIdentity(image);
@@ -392,14 +410,29 @@
       require(!duplicate, `Listings row ${rowNumber} repeats the image from row ${duplicate}.`);
       images.set(nameKey, rowNumber);
       listings.push({
-        date: listingDate({ text: dateValue, type: cells[0].type }, date1904, rowNumber),
-        topic, title, description, tags, image, imagePath, rowNumber,
+        date: listingDate({ text: dateValue, type: firstCellType }, date1904, rowNumber),
+        topic, ...metadata, image, imagePath, rowNumber,
       });
     }
 
-    require(foundHeader, 'The Listings worksheet needs the daily batch headers in A4:G4.');
     require(listings.length, 'The Listings worksheet does not contain any artwork rows.');
     return listings;
+  }
+
+  function readTranslations(sheet, sharedStrings, listings) {
+    const byImage = new Map(listings.map((listing) => [listing.image, listing]));
+    for (const { rowNumber, values } of readRows(sheet, 'Translations', TRANSLATION_HEADERS, sharedStrings)) {
+      const [image, languageValue, title, description, tagValue] = values;
+      const listing = byImage.get(image);
+      require(listing, `Translations cell A${rowNumber} must exactly match an image filename in Listings.`);
+      const language = languageValue.toLowerCase();
+      require(/^[a-z]{2,3}$/.test(language), `Translations cell B${rowNumber} needs a two- or three-letter language code.`);
+      require(title || description || tagValue, `Translations row ${rowNumber} needs a title, description, or tags.`);
+      const translations = listing.translations ??= [];
+      require(!translations.some((translation) => translation.language === language),
+        `Translations row ${rowNumber} repeats language "${language}" for "${image}".`);
+      translations.push({ language, ...readMetadata(title, description, tagValue, 'Translations', rowNumber) });
+    }
   }
 
   async function importListings(file) {
@@ -415,17 +448,27 @@
 
     const sheets = children(workbook, 'sheets');
     require(sheets.length === 1, 'The workbook is missing its worksheet list.');
-    const listings = children(sheets[0], 'sheet').filter((sheet) => sheet.getAttribute('name') === 'Listings');
-    require(listings.length === 1, 'The workbook needs one worksheet named "Listings".');
-    const sheetId = listings[0].getAttributeNS(DOCUMENT_REL_NS[namespace], 'id');
-    require(sheetId, 'The Listings worksheet is missing its relationship ID.');
+    const worksheets = children(sheets[0], 'sheet');
     const workbookRelationships = readRelationships(await readXml(bytes, parts, relationshipsName(workbookName)));
-    const worksheetRelationship = workbookRelationships.get(sheetId);
-    require(hasRelationshipType(worksheetRelationship, 'worksheet'),
-      'The Listings worksheet is missing its worksheet relationship.');
-    const sheet = await readXml(bytes, parts, relationshipPath(worksheetRelationship, workbookName));
-    require(sheet.localName === 'worksheet' && sheet.namespaceURI === workbook.namespaceURI,
-      'The workbook contains an invalid Listings worksheet.');
+    const usedWorksheetPaths = new Set();
+    async function openWorksheet(name, required = true) {
+      const matches = worksheets.filter((sheet) => sheet.getAttribute('name') === name);
+      require(matches.length <= 1 && (!required || matches.length === 1), `The workbook needs one worksheet named "${name}".`);
+      if (!matches.length) return null;
+      const sheetId = matches[0].getAttributeNS(DOCUMENT_REL_NS[namespace], 'id');
+      require(sheetId, `The ${name} worksheet is missing its relationship ID.`);
+      const relationship = workbookRelationships.get(sheetId);
+      require(hasRelationshipType(relationship, 'worksheet'), `The ${name} worksheet is missing its worksheet relationship.`);
+      const path = relationshipPath(relationship, workbookName);
+      require(!usedWorksheetPaths.has(path), `The ${name} worksheet shares a part with another worksheet.`);
+      usedWorksheetPaths.add(path);
+      const sheet = await readXml(bytes, parts, path);
+      require(sheet.localName === 'worksheet' && sheet.namespaceURI === workbook.namespaceURI,
+        `The workbook contains an invalid ${name} worksheet.`);
+      return sheet;
+    }
+    const listingSheet = await openWorksheet('Listings');
+    const translationSheet = await openWorksheet('Translations', false);
 
     let sharedStrings = [];
     const sharedRelationship = relationshipOfType(workbookRelationships, 'sharedStrings', false);
@@ -436,7 +479,9 @@
       sharedStrings = children(shared, 'si').map((string) => richText(string, 'A workbook shared string'));
     }
     const dateSetting = children(workbook, 'workbookPr')[0]?.getAttribute('date1904');
-    return readListings(sheet, sharedStrings, dateSetting === '1' || dateSetting === 'true');
+    const listings = readListings(listingSheet, sharedStrings, dateSetting === '1' || dateSetting === 'true');
+    if (translationSheet) readTranslations(translationSheet, sharedStrings, listings);
+    return listings;
   }
 
   window.RedbubbleXlsx = Object.freeze({ importListings });

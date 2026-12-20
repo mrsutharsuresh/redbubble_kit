@@ -12,7 +12,16 @@ This workspace splits Redbubble publishing into **three clear lanes** so you get
 
 ## Daily Artwork Batches
 
-Use [the daily batch guide](DAILY-BATCH.md) to produce 30 original transparent PNGs and one Excel listing workbook in `DailyBatches/YYYY-MM-DD/`. Open the workbook via **Load Excel** in the [Chrome or Edge side panel](redbubble-kit/chrome-extension/README.md) to copy listing details, move through the queue, and mark listings uploaded after publishing them manually.
+Use [the daily batch guide](DAILY-BATCH.md) to produce 30 original transparent PNGs and one Excel listing workbook in `DailyBatches/YYYY-MM-DD/`. Open the workbook via **Load Excel** in the [Chrome or Edge side panel](redbubble-kit/chrome-extension/README.md) to copy listing details, move through the queue, and mark listings uploaded after publishing them manually. Daily production is local and leaves `redbubble-uploads.json` untouched.
+
+## Independent Review of Non-English Artwork Text
+
+Every artwork with non-English text in the image requires an **independent review of the actual upload PNG** before it is marked ready. This includes bilingual designs, transliterated phrases, and text on small details such as signs and seals. Review each distinct product-specific image that contains non-English text. Use the text printed in the artwork to determine whether the review applies.
+
+1. **Record the intended text.** Use `brief.md` for an individual artwork or `plan.json` for a batch. Include the exact phrase, language, intended meaning, and any required script or regional variant. Record the reading order for layouts with several lines or columns.
+2. **Assign a separate reviewer.** Use a qualified person or a fresh reviewer agent who was independent of the text writing, image generation, and editing. Give the reviewer the full-resolution upload PNG and the language or variant. Have them transcribe the visible text in reading order and flag anything unclear before sharing the expected wording or the creator’s notes.
+3. **Compare the reading with the brief.** Have the reviewer check spelling, grammar, meaning, reading direction, and the intended script, including accents, marks, joins, and strokes. Look for missing, repeated, or unintended lettering. Use full-resolution crops, and inspect ambiguous details on both light and dark backgrounds. Check legibility at the intended print size. Resolve uncertainty with a reliable language reference or a reviewer with the necessary language expertise.
+4. **Record the result.** Save the reviewer’s transcription, date, identity, exact upload filename and SHA-256, findings, and `PASS` or `NEEDS REVIEW` in `ArtWorks/<slug>/qa/independent-lettering-review.md` or `DailyBatches/.work/YYYY-MM-DD/qa/independent-lettering-review.md`. A batch report can cover multiple images, with a decision for each. Keep any artwork with an error or unresolved reading pending. Send each corrected export back for independent review and reuse approval only for the exact PNG hash that passed.
 
 ## Research Demand Before Choosing Concepts
 
@@ -125,7 +134,7 @@ Point the agent at this folder. `AGENTS.md` and `.github/skills/redbubble-workfl
    ```powershell
    python redbubble-kit\redbubble_kit.py prepare .\ArtWorks\my-new-design --open
    ```
-4. Upload by hand from `ArtWorks\my-new-design\upload-kit\upload-sheet.html`, then run:
+4. Complete the [independent text review](#independent-review-of-non-english-artwork-text) for any final PNG with non-English lettering. Upload by hand from `ArtWorks\my-new-design\upload-kit\upload-sheet.html`, then run:
    ```powershell
    python redbubble-kit\redbubble_kit.py record .\ArtWorks\my-new-design --work <published-url>
    ```

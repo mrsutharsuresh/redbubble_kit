@@ -98,6 +98,16 @@
                     android:maxLines="2"
                     android:ellipsize="end"
                     android:textColor="#1F2330" />
+
+                <TextView
+                    android:id="@+id/txtTranslations"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="#2A6F4E" />
             </LinearLayout>
         </LinearLayout>
 

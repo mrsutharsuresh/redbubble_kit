@@ -9,7 +9,8 @@ enum class PodPlatform(
     val bulkUrl: String? = null,
     val hostRegex: Regex,
     val uploaderRegex: Regex,
-    val postSaveRegex: Regex
+    val postSaveRegex: Regex,
+    val supportsTranslations: Boolean = false
 ) {
     REDBUBBLE(
         key = "redbubble",
@@ -17,7 +18,8 @@ enum class PodPlatform(
         uploadUrl = "https://www.redbubble.com/portfolio/images/new",
         hostRegex = Regex("""^https://(www\.)?redbubble\.com/""", RegexOption.IGNORE_CASE),
         uploaderRegex = Regex("""(/portfolio/images/new\b|/duplicate\b)""", RegexOption.IGNORE_CASE),
-        postSaveRegex = Regex("""(/shop/ap/\d+|/portfolio/images/\d+/edit|/portfolio/manage_works|/studio/)""", RegexOption.IGNORE_CASE)
+        postSaveRegex = Regex("""(/shop/ap/\d+|/portfolio/images/\d+/edit|/portfolio/manage_works|/studio/)""", RegexOption.IGNORE_CASE),
+        supportsTranslations = true
     ),
     TEEPUBLIC(
         key = "teepublic",
@@ -59,6 +61,13 @@ enum class PodPlatform(
     }
 }
 
+data class ListingTranslation(
+    val language: String,
+    val title: String,
+    val description: String,
+    val tags: List<String>
+)
+
 data class ListingItem(
     val number: Int,
     val id: String,
@@ -68,5 +77,6 @@ data class ListingItem(
     val description: String,
     val tags: List<String>,
     val imageName: String,
-    var imageUri: Uri? = null
+    var imageUri: Uri? = null,
+    val translations: List<ListingTranslation> = emptyList()
 )

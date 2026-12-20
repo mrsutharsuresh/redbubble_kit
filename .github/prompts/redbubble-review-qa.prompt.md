@@ -19,6 +19,6 @@ Review the prepared Redbubble artwork folder the user names and help resolve any
    - If `<folder>\listing.json` exists, update it (conforming to [listing.schema.json](../../redbubble-kit/listing.schema.json)) and re-run `prepare`.
    - If the folder uses `*-redbubble-listing.md`, either propose exact edits or ask before converting to `listing.json`.
    - For geometry/margin/DPI issues (off-center, tight edges, stray specks), use or suggest `python redbubble-kit\redbubble_kit.py rework "<original.png>" --clean --center --margin 9 --dpi 300` (1:1 native pixels, preserves `sRGB`/`gAMA`/`iCCP` and `≥300 DPI`; never rework from `upload-kit/*preview*.png` or re-run ImageGen for layout fixes, and never overwrite original source PNGs without explicit user approval).
-6. Give a concise go / fix-first verdict and the link to `upload-kit\upload-sheet.html`.
+6. Before giving a ready verdict for a PNG containing non-English printed text, confirm the [independent lettering review](../../WORKFLOW.md#independent-review-of-non-english-artwork-text) for that exact upload file. Include product-specific files. Assign a separate reviewer if you wrote the text or generated or edited the art. Report any pending decision with the prepared sheet link.
 
 Never open Redbubble, sign in, or modify anything on `redbubble.com`.

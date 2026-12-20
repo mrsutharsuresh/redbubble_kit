@@ -34,6 +34,22 @@ class XlsxBridge(private val context: Context) {
                             val tags = (0 until tagsArr.length()).map { tagsArr.getString(it) }
                             val image = o.getString("image")
                             val date = o.getString("date")
+                            val trArr = o.optJSONArray("translations")
+                            val translations = if (trArr != null) {
+                                (0 until trArr.length()).map { ti ->
+                                    val tr = trArr.getJSONObject(ti)
+                                    val trTagsArr = tr.optJSONArray("tags")
+                                    val trTags = if (trTagsArr != null) {
+                                        (0 until trTagsArr.length()).map { k -> trTagsArr.getString(k) }
+                                    } else emptyList()
+                                    ListingTranslation(
+                                        language = tr.optString("language", ""),
+                                        title = tr.optString("title", ""),
+                                        description = tr.optString("description", ""),
+                                        tags = trTags
+                                    )
+                                }.filter { it.language.isNotBlank() }
+                            } else emptyList()
                             list.add(
                                 ListingItem(
                                     number = i + 1,
@@ -43,7 +59,8 @@ class XlsxBridge(private val context: Context) {
                                     title = o.getString("title"),
                                     description = o.getString("description"),
                                     tags = tags,
-                                    imageName = image
+                                    imageName = image,
+                                    translations = translations
                                 )
                             )
                         }

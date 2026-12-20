@@ -13,6 +13,7 @@ Redbubble's [Community and Content Guidelines](https://help.redbubble.com/hc/en-
 | Concept & prompt | AI (optional) | [redbubble-new-artwork.prompt.md](../.github/prompts/redbubble-new-artwork.prompt.md) drafts an IP-safe, die-cut-friendly ImageGen prompt and scaffolds the folder. |
 | Listing | AI (or CSV), when a folder has no listing | [redbubble-listing.prompt.md](../.github/prompts/redbubble-listing.prompt.md) runs `inspect --preview`, views `aiPreview`, and writes `listing.json` (or use `import-csv`). Folders with `*-redbubble-listing.md` skip this. |
 | Prepare | `redbubble_kit.py prepare` | Reads the listing, checks tags, collections, and settings, runs local trademark/claim/spam/mature screening, matches a Copy-Settings template, cleans stray pixels, checks Redbubble's pixel minimums and sticker sizes, makes previews, and writes `upload-kit/upload-sheet.html`. |
+| Non-English text review | Separate reviewer | [Independently verify the text on each final PNG](../WORKFLOW.md#independent-review-of-non-english-artwork-text) that contains non-English lettering before upload. |
 | QA audit | AI (optional) | [redbubble-review-qa.prompt.md](../.github/prompts/redbubble-review-qa.prompt.md) reviews `qa-report.json`, screening hits, previews, SEO copy, and IP/policy safety. |
 | Upload | You | Follow `upload-kit/upload-sheet.html` or the [Chrome Side Panel Companion](chrome-extension/README.md) in Redbubble's uploader. Both offer 1-click copy buttons, template links, USPTO chips, and persisted checklists. |
 | Record | `redbubble_kit.py record` | Saves the work number in `redbubble-uploads.json` so the same design isn't uploaded twice. It also counts uploads toward Redbubble's 30-a-day limit. |
@@ -46,7 +47,7 @@ python redbubble-kit\redbubble_kit.py export-csv
 python redbubble-kit\redbubble_kit.py import-csv .\batch.csv --prepare
 ```
 
-`prepare` returns exit code 0 when the folder is ready, 1 when the sheet lists errors to fix first, and 2 when it can't find a listing.
+`prepare` returns exit code 0 when automated preparation succeeds, 1 when the sheet lists errors, and 2 when it can't find a listing. Artwork with non-English text also requires the [independent lettering review](../WORKFLOW.md#independent-review-of-non-english-artwork-text) before upload.
 
 ## Chrome / Edge Side Panel Companion
 

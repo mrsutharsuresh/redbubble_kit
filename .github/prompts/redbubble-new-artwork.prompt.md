@@ -21,5 +21,6 @@ Turn the user's artwork idea into a clean, print-ready Redbubble design brief an
    - Strong value contrast, cohesive limited palette, clear shapes that still read well at 3-inch sticker scale.
    - Explicitly forbid lettering/logos (unless requested), borders, checkerboards, drop shadows on the transparent background, scattered dust, and product mockups.
 5. Create `ArtWorks\<slug>\` and write `ArtWorks\<slug>\brief.md` containing the concept, dated demand evidence, target products, collection, and ImageGen prompt. Do not create `listing.json` yet—tell the user to drop their generated PNG into `ArtWorks\<slug>\` and run `/redbubble-listing` next.
+   - For non-English artwork text, record the exact wording, language, intended meaning, and variant in the brief for the [independent review of the final PNG](../../WORKFLOW.md#independent-review-of-non-english-artwork-text).
 
 Never open Redbubble or automate any interaction with `redbubble.com`.

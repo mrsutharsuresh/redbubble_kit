@@ -24,6 +24,9 @@ CATALOG_PATH = kit.WORKSPACE_ROOT / "artworks-archive" / "visual-catalog.json"
 POD_ASSETS_CATALOG_PATH = kit.WORKSPACE_ROOT.parent / "pod_assets" / "visual-catalog.json"
 DHASH_THRESHOLD = 6
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+SUPPORTED_TRANSLATIONS = ("de", "fr", "es")
+LOCALIZATIONS_FILENAME = "listing-localizations.json"
+INVALID_CELL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
 def compute_dhash(path: Path) -> str:
@@ -386,13 +389,83 @@ def validate_images(folder: Path, entries: list[dict], workbook_name: str, curre
         batch_dhashes.append((image, dhash))
 
 
-def workbook_rows(workbook: Path) -> list[list[str]]:
+def localized_metadata(value: dict, label: str) -> None:
+    require(isinstance(value, dict) and {"title", "description", "tags"} <= value.keys(),
+            f"{label} needs a title, description, and tags.")
+    for field, limit in (("title", 100), ("description", 250)):
+        text = value[field]
+        require(isinstance(text, str) and text == text.strip() and 1 <= len(text) <= limit
+                and not INVALID_CELL_CHARACTERS.search(text),
+                f"{label} needs a nonblank {field} of up to {limit} characters.")
+    tags = value["tags"]
+    require(isinstance(tags, list) and 1 <= len(tags) <= 15
+            and all(isinstance(tag, str) and tag == tag.strip() and 1 <= len(tag) <= 50 and "," not in tag
+                    and not INVALID_CELL_CHARACTERS.search(tag)
+                    for tag in tags), f"{label} needs 1–15 tags of up to 50 characters without commas.")
+    require(len({tag.casefold() for tag in tags}) == len(tags), f"{label} has duplicate tags.")
+
+
+def load_listing_copy(path: Path, date: str, entries: list[dict]) -> tuple[list[dict], list[list[str]]]:
+    payload = json.loads(path.read_text(encoding="utf-8-sig"))
+    require(isinstance(payload, dict) and payload.get("date") == date,
+            "Listing localizations date does not match its folder.")
+    records = payload.get("entries")
+    require(isinstance(records, list) and len(records) == len(entries),
+            f"{LOCALIZATIONS_FILENAME} must contain one record per artwork.")
+    by_image = {}
+    for record in records:
+        require(isinstance(record, dict) and isinstance(record.get("image"), str),
+                "Each localization needs its corresponding PNG filename.")
+        image = record["image"]
+        require(image not in by_image, f"Duplicate localization for {image}.")
+        by_image[image] = record
+    require(by_image.keys() == {entry["image"] for entry in entries},
+            "Localization filenames do not match the plan.")
+
+    config = kit.load_config()
+    profile = kit.load_profile(kit.DEFAULT_PROFILE)
+    listings, translations = [], []
+    for entry in entries:
+        image = entry["image"]
+        record = by_image[image]
+        artwork_languages = record.get("artworkLanguages", [])
+        require(isinstance(artwork_languages, list) and all(
+            isinstance(code, str) and re.fullmatch(r"[a-z]{2,3}", code)
+            and code != "en" for code in artwork_languages
+        ), f"{image}: artworkLanguages needs non-English language codes such as zh or ja.")
+        require(len(set(artwork_languages)) == len(artwork_languages),
+                f"{image}: artworkLanguages repeats a language.")
+        languages = tuple(dict.fromkeys((*SUPPORTED_TRANSLATIONS, *artwork_languages)))
+        require(set(record) - {"image", "artworkLanguages"} == set(languages),
+                f"{image}: provide copy for {', '.join(languages)} and list any additional languages in artworkLanguages.")
+        for code in languages:
+            copy = record[code]
+            localized_metadata(copy, f"{image} ({code})")
+            hits = kit.screen_listing(copy, config, profile, kit.Report())["matches"]
+            require(not hits, f"{image} ({code}) has local screening hits: "
+                    f"{', '.join(hit['term'] for hit in hits)}")
+            translations.append([image, code, copy["title"], copy["description"], ", ".join(copy["tags"])])
+
+        listing = dict(entry)
+        listing["title"] = " | ".join([entry["title"], *(record[code]["title"] for code in artwork_languages)])
+        listing["description"] = " ".join([
+            entry["description"], *(record[code]["description"] for code in artwork_languages)
+        ])
+        listing["tags"] = list(dict.fromkeys([*entry["tags"], *(
+            tag for code in artwork_languages for tag in record[code]["tags"]
+        )]))
+        localized_metadata(listing, f"{image} (default listing)")
+        listings.append(listing)
+    return listings, translations
+
+
+def workbook_rows(workbook: Path, sheet_part: str = "sheet1", columns: str = "ABCDEFG") -> list[list[str]]:
     with zipfile.ZipFile(workbook) as package:
         shared = []
         if "xl/sharedStrings.xml" in package.namelist():
             strings = ET.fromstring(package.read("xl/sharedStrings.xml"))
             shared = ["".join(text.text or "" for text in item.findall(".//s:t", NS)) for item in strings]
-        sheet = ET.fromstring(package.read("xl/worksheets/sheet1.xml"))
+        sheet = ET.fromstring(package.read(f"xl/worksheets/{sheet_part}.xml"))
     rows = []
     for row in sheet.findall("./s:sheetData/s:row", NS):
         if int(row.get("r", "0")) < 5:
@@ -409,18 +482,23 @@ def workbook_rows(workbook: Path) -> list[list[str]]:
                 value = "".join(part.text or "" for part in cell.findall(".//s:t", NS))
             cells[col] = value
         if any(cells.values()):
-            rows.append([cells.get(col, "") for col in "ABCDEFG"])
+            rows.append([cells.get(col, "") for col in columns])
     return rows
 
 
-def validate_workbook(workbook: Path, final: Path, date: dt.date, entries: list[dict]) -> None:
+def validate_workbook(workbook: Path, final: Path, date: dt.date, entries: list[dict],
+                      translations: list[list[str]] | None = None) -> None:
     serial = (date - dt.date(1899, 12, 30)).days
     expected = [[str(serial), entry["topic"], entry["title"], entry["description"],
                  ", ".join(entry["tags"]), entry["image"], str(final / entry["image"])] for entry in entries]
     require(workbook_rows(workbook) == expected, "Excel rows do not exactly match the 30 approved image records.")
+    if translations:
+        require(workbook_rows(workbook, "sheet2", "ABCDE") == translations,
+                "Excel Translations rows do not match the approved localized copy and filenames.")
 
 
-def write_workbook(args, state: Path, final: Path, date: str, entries: list[dict], output: Path) -> None:
+def write_workbook(args, state: Path, final: Path, date: str, entries: list[dict],
+                   translations: list[list[str]], output: Path) -> None:
     require(args.node is not None and args.node.is_file(),
             "Use load_workspace_dependencies and pass the bundled Node executable with --node.")
     require(args.node_modules is not None and (args.node_modules / "@oai" / "artifact-tool").is_dir(),
@@ -439,13 +517,17 @@ def write_workbook(args, state: Path, final: Path, date: str, entries: list[dict
         try:
             builder = runtime / "daily_workbook.mjs"
             shutil.copyfile(kit.KIT_DIR / builder.name, builder)
-            payload = {"date": date, "entries": [dict(entry, imagePath=str(final / entry["image"])) for entry in entries]}
+            payload = {
+                "date": date,
+                "entries": [dict(entry, imagePath=str(final / entry["image"])) for entry in entries],
+                "translations": translations,
+            }
             input_path = runtime / "listings.json"
             input_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             exported = runtime / output.name
             subprocess.run([str(args.node.resolve()), str(builder), str(input_path), str(exported),
                             str(state / "workbook-preview.png")], check=True)
-            validate_workbook(exported, final, parse_date(date), entries)
+            validate_workbook(exported, final, parse_date(date), entries, translations)
             exported.replace(output)
         finally:
             if os.name == "nt":
@@ -459,6 +541,10 @@ def main() -> int:
     parser.add_argument("date", nargs="?")
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--check-plan", action="store_true")
+    parser.add_argument("--check-localizations", action="store_true",
+                        help="Validate default and localized listing copy for the date.")
+    parser.add_argument("--refresh-listings", action="store_true",
+                        help="Replace the workbook in an existing dated batch using the approved copy.")
     parser.add_argument("--sync-catalog", action="store_true")
     parser.add_argument("--node", type=Path)
     parser.add_argument("--node-modules", type=Path)
@@ -486,13 +572,32 @@ def main() -> int:
             print(json.dumps({"date": args.date, "planned": COUNT, "missing": missing,
                               "folder": str(folder), "completeFolderExists": final.exists()}, ensure_ascii=False))
             return 0
+        localizations = state / LOCALIZATIONS_FILENAME
+        if localizations.is_file():
+            listings, translations = load_listing_copy(localizations, args.date, entries)
+        else:
+            require(final.is_dir() and not (args.refresh_listings or args.check_localizations),
+                    f"Prepare {LOCALIZATIONS_FILENAME} in {state} before building the workbook.")
+            listings, translations = entries, []
+        if args.check_localizations:
+            print(json.dumps({"date": args.date, "listings": len(listings), "translations": len(translations)}))
+            return 0
+        if args.refresh_listings:
+            require(final.is_dir(), "Refresh listings only after the dated batch is complete.")
+            require({entry["image"] for entry in entries} == {file.name for file in final.glob("*.png")
+                                                            if file.is_file()},
+                    "The PNG filenames in the completed folder do not match the plan.")
+            write_workbook(args, state, final, args.date, listings, translations, final / workbook_name)
+            print(json.dumps({"date": args.date, "rows": len(listings), "translations": len(translations),
+                              "workbook": str(final / workbook_name)}, ensure_ascii=False))
+            return 0
         if final.exists():
             validate_images(final, entries, workbook_name, args.date)
-            validate_workbook(final / workbook_name, final, date, entries)
+            validate_workbook(final / workbook_name, final, date, listings, translations)
             update_visual_catalog(args.date, final, entries)
         else:
             validate_images(staging, entries, workbook_name, args.date)
-            write_workbook(args, state, final, args.date, entries, staging / workbook_name)
+            write_workbook(args, state, final, args.date, listings, translations, staging / workbook_name)
             require(not final.exists(), f"Batch folder appeared during preparation: {final}")
             staging.rename(final)
             update_visual_catalog(args.date, final, entries)

@@ -57,11 +57,12 @@ Exit codes for `prepare`: `0` = ready, `1` = sheet has errors to fix, `2` = miss
    - `tags`: 10–15 unique lowercase search phrases, ≤50 chars each, no product/promo filler (`sticker`, `t-shirt`, `gift`, etc.); main search phrase first.
    - `mainImage`: highest-res general merchandise file in the folder.
    - `template` (optional): matching `id` from `sellerProfile.templates`, `"none"` to opt out, or omit to let `prepare` auto-match.
-   - `translations` (optional): include `de`/`fr`/`es` only when requested.
+   - Verify printed wording and script against the artwork. Use English and the relevant artwork language together in the default title, description, and tags for a non-English concept.
+   - Include German (`de`), French (`fr`), and Spanish (`es`) title, description, and tags under `translations`.
    - `products`: only groups supported by `eligibleProducts` (or `stickerSizes` for stickers); set `image` only when a second PNG replaces the image for that group (e.g., dedicated sticker file). Set Magnet `off` if sticker image is under 2800×2800 px.
    - `settings`: valid `defaultProduct`, ≤2 `media` options, `collection` from `sellerProfile.collections` when a natural fit exists (omit if none fits), `visibility: "Anybody (public)"` (or `"Only You (private)"` if staging privately), `matureContent: "No"` (or `"Yes"` if nudity, violence, profanity, weapons, alcohol/drugs appear).
 5. Run `prepare "<folder>" --json`. Fix any listing validation errors and resolve `[Screen HIGH/MEDIUM/LOW]` findings, then re-run.
-6. Return the `upload-kit/upload-sheet.html` path (and note the Chrome Side Panel Companion) plus any image warnings.
+6. Apply the [independent text review](../../../WORKFLOW.md#independent-review-of-non-english-artwork-text) to all final PNGs with non-English lettering, including product-specific images. Report any pending review and return the upload sheet as ready only after the required passes.
 
 ### Interpreting `qa-report.json` Warnings
 - **Stray pixels removed (`NOTE`)**: Handled automatically in `upload-kit/*-clean.png`; original PNG untouched. Verify `cut-*.png` looks clean.

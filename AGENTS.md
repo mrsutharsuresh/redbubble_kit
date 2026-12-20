@@ -4,6 +4,8 @@ For a daily batch of 30 designs and one listing workbook, follow [DAILY-BATCH.md
 
 Before choosing new design ideas, verify current demand in the intended buyer market and record what supports the choice. Follow the [demand research workflow](WORKFLOW.md#research-demand-before-choosing-concepts), including for user-provided themes. Keep the evidence with the design brief or in the dated batch work area.
 
+Before handing off any artwork with non-English printed text, including mixed-language and product-specific versions, obtain a [separate review of the actual upload PNG](WORKFLOW.md#independent-review-of-non-english-artwork-text). Check this even when the folder already has a listing.
+
 ## Hard Policy Rule (Never Override)
 - Deliver verified local files. The daily batch delivers PNGs and an Excel workbook and leaves the publication ledger untouched unless asked.
 
@@ -40,7 +42,7 @@ python redbubble-kit\sync_extension_android.py
 
 ## Division of Labor for Individual Designs
 1. **Run `inspect --preview` / `status --json` first** instead of writing ad-hoc scripts to probe PNGs or directories (`--preview` writes a lightweight `≤1024 px` read-only thumbnail in `upload-kit/` for vision inspection only — **never** use it as a rework or upload source).
-2. **Write `listing.json` only when a folder lacks a listing** (or when asked to revise/audit an existing one). Strictly match `redbubble-kit/listing.schema.json`, use collections and Copy-Settings `templates` from `redbubble-kit/seller-profile.json`, optionally add `translations` (`de`/`fr`/`es`) if requested, and reject trademarks, brands, celebrities, misleading print-material claims, or product-word tag spam.
+2. **Write `listing.json` only when a folder lacks a listing** (or when asked to revise or audit an existing one). Follow `redbubble-kit/listing.schema.json` and use collections and Copy-Settings `templates` from `redbubble-kit/seller-profile.json`. Verify text in the artwork, include a relevant non-English artwork language alongside English in the default fields, and supply `de`, `fr`, and `es` translations. Reject trademarks, brands, celebrities, misleading print-material claims, and product-word tag spam.
 3. **Never overwrite original PNGs or lose resolution during rework.** `prepare` automatically writes lossless full-resolution `≥300 DPI` cleaned copies (preserving `sRGB`/`gAMA`/`cHRM`/`iCCP` chunks) to `upload-kit/*-clean.png`. For centering, padding/margins, DPI, or canvas fixes, always use `redbubble_kit.py rework <original.png>` rather than re-running ImageGen or editing `upload-kit/*preview*.png`.
 4. **Always run `prepare`** after creating or editing `listing.json`, fix any listing validation errors or local screening hits (`[Screen HIGH/MEDIUM/LOW]`), summarize image warnings clearly, and return the path to `upload-kit/upload-sheet.html` (or remind the user they can load it in the Chrome Side Panel Companion at `redbubble-kit/chrome-extension/`).
 5. **After the user publishes manually**, run `record` with the work URL/ID they provide.

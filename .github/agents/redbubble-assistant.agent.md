@@ -52,11 +52,12 @@ When a folder has PNGs but no listing (or the user asks to create/replace `listi
    - `products`: only product groups where the image meets pixel minimums (per `inspect`) and fits the art style; mark secondary ideas `optional` and incompatible shared-file items (like Magnet under 2800 px) `off`. Put short, practical placement/color instructions in `instructions`.
    - `settings`: choose `defaultProduct` from valid options, up to 2 `media` values, `collection` from `sellerProfile.collections` (omit if none fit), `visibility: "Anybody (public)"` (or `"Only You (private)"` for private staging), `matureContent: "No"` (or `"Yes"` if applicable).
 4. Run `python redbubble-kit\redbubble_kit.py prepare "<folder>" --json`. Fix any listing validation errors and resolve `[Screen HIGH/MEDIUM/LOW]` screening hits, then re-run until clean (excluding expected duplicate-ledger errors).
-5. Report the result concisely and return the path to `upload-kit/upload-sheet.html` (and note the Chrome Side Panel Companion at `redbubble-kit/chrome-extension/`).
+5. Before reporting an upload sheet as ready, follow the [independent text review](../../WORKFLOW.md#independent-review-of-non-english-artwork-text) for any final PNG containing non-English text. Return the path and identify any artwork still pending review.
 
 ### Stage 3 — QA Review & Listing Audit
 When asked to review a prepared folder:
 - Read `<folder>/upload-kit/qa-report.json` and `<folder>/upload-kit/listing.resolved.json`.
+- Confirm a [separate lettering review](../../WORKFLOW.md#independent-review-of-non-english-artwork-text) for every non-English upload or replacement PNG. If you created or edited the text or art, assign another reviewer.
 - View `preview-main.png` and `cut-*.png` (and `cut-*-before.png` if cleaned) to check contrast on dark garments and sticker cut integrity.
 - Check SEO quality (title length, ≤250-char description, tag relevance/diversity, main tag strength), `screening` findings (`trademark`, `blacklist`, `material-claim`, `product-spam`, `mature`), IP/trademark safety (remind user to check anchor phrases on `tmsearch.uspto.gov`), mature-content accuracy, and every QA warning/error.
 - Fix listing issues in `listing.json` (or suggest `screening.whitelist` in `seller-profile.json` for safe false positives) and re-run `prepare`; for geometry/margin/DPI issues (off-center, tight margins, stray specks, low DPI), run or recommend `python redbubble-kit\redbubble_kit.py rework "<original.png>" --clean --center --margin 9 --dpi 300` (1:1 native pixels, zero resolution loss; never rework from `upload-kit/*preview*.png` or re-run ImageGen just for layout fixes).
@@ -66,7 +67,7 @@ When asked for status or batch prep:
 - Run `python redbubble-kit\redbubble_kit.py status --json`.
 - Report today's uploads vs the 30/day cap, folders needing listings, folders waiting to upload (noting any `stale (re-run prepare)` sheets or screening risks), and tag/collection `stats`.
 - Mention `export-csv` / `import-csv` if the user wants spreadsheet batching.
-- If asked to prepare all, run `python redbubble-kit\redbubble_kit.py prepare --all --json` and present an ordered list of ready `upload-sheet.html` paths (highlighting any folders with errors or warnings first) and remind the user they can load the workspace folder directly in the Chrome Side Panel Companion.
+- If asked to prepare all, run `python redbubble-kit\redbubble_kit.py prepare --all --json`. Verify required [independent lettering reviews](../../WORKFLOW.md#independent-review-of-non-english-artwork-text) before including a folder in the ready queue. Report pending reviews with the affected artwork paths.
 
 ### Stage 5 — Recording Published Works
 When the user shares published Redbubble work URLs or IDs:

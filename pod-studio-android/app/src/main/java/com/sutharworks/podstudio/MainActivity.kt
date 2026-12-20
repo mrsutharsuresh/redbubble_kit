@@ -271,6 +271,7 @@ class MainActivity : AppCompatActivity() {
         if (cur == null) {
             binding.txtProgress.text = "Load a batch folder (.xlsx + PNGs)"
             binding.txtTitle.text = "No listing loaded"
+            binding.txtTranslations.visibility = View.GONE
             binding.imgPreview.setImageDrawable(null)
             return
         }
@@ -278,6 +279,13 @@ class MainActivity : AppCompatActivity() {
         val status = if (uploadedIds.contains(cur.id)) "Uploaded" else "Pending"
         binding.txtProgress.text = "${currentPlatform.label} · ${cur.number}/${items.size} ($doneCount done) · $status"
         binding.txtTitle.text = cur.title
+        if (currentPlatform.supportsTranslations && cur.translations.isNotEmpty()) {
+            val langs = cur.translations.joinToString(", ") { it.language.uppercase() }
+            binding.txtTranslations.text = "Translations: $langs"
+            binding.txtTranslations.visibility = View.VISIBLE
+        } else {
+            binding.txtTranslations.visibility = View.GONE
+        }
         val uri = cur.imageUri
         if (uri != null) {
             try {
@@ -334,6 +342,18 @@ class MainActivity : AppCompatActivity() {
         val payload = buildPayloadJson(item, forQueue)
         val detected = PodPlatform.fromUrl(binding.webView.url) ?: currentPlatform
         if (detected == PodPlatform.ZAZZLE) payload.put("maxTags", 10)
+        if (detected.supportsTranslations && item.translations.isNotEmpty()) {
+            val trArr = JSONArray()
+            for (tr in item.translations) {
+                trArr.put(JSONObject().apply {
+                    put("language", tr.language)
+                    put("title", tr.title)
+                    put("description", tr.description)
+                    put("tags", JSONArray(tr.tags))
+                })
+            }
+            payload.put("translations", trArr)
+        }
 
         val script = """
             (async () => {
