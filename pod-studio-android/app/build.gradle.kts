@@ -22,8 +22,21 @@ android {
         applicationId = "com.sutharworks.podstudio"
         minSdk = 26
         targetSdk = 33
-        versionCode = 1
-        versionName = "1.4.0"
+        val ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = ciRun + 10
+        versionName = "1.4.$ciRun"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val ks = file("debug.keystore")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {

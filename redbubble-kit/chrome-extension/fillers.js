@@ -62,11 +62,13 @@
       }
     };
     const fillContentEditableAndEnter = async (el, text) => {
+      if (!el || (!el.isContentEditable && el.getAttribute('contenteditable') !== 'true')) return;
       try { window.focus(); } catch (_) { /* ignore */ }
       el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
       el.click();
       el.focus();
       const sel = window.getSelection();
+      if (!sel) return;
       const range = document.createRange();
       range.selectNodeContents(el);
       sel.removeAllRanges();
@@ -120,73 +122,88 @@
 
     const filled = [];
     const missing = [];
+    const safeStep = async (name, fn) => {
+      try {
+        await fn();
+      } catch (_) {
+        missing.push(`${name} (DOM changed)`);
+      }
+    };
 
     if (data.imageBase64 && data.imageName) {
-      const isVisibleFile = (el) => {
-        if (!el || el.disabled) return false;
-        const st = window.getComputedStyle(el);
-        return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0;
-      };
-      const fileCandidates = [
-        document.querySelector('#select-image-base'),
-        document.querySelector('#select-image-single'),
-        ...document.querySelectorAll('input[type="file"].html5-upload-input'),
-        ...document.querySelectorAll('input[type="file"]'),
-      ].filter(Boolean);
-      const fileInput = fileCandidates.find(isVisibleFile) || fileCandidates.find((el) => !el.disabled) || null;
-      if (fileInput) {
-        const bin = atob(data.imageBase64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const file = new File([bytes], data.imageName, { type: data.imageType || 'image/png' });
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        fileInput.files = dt.files;
-        const jq = window.jQuery || window.$;
-        if (jq && (jq(fileInput).data('blueimp-fileupload') || jq(fileInput).data('fileupload'))) {
-          jq(fileInput).fileupload('add', { files: [file] });
+      await safeStep('PNG', async () => {
+        const isVisibleFile = (el) => {
+          if (!el || el.disabled) return false;
+          const st = window.getComputedStyle(el);
+          return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0;
+        };
+        const fileCandidates = [
+          document.querySelector('#select-image-base'),
+          document.querySelector('#select-image-single'),
+          ...document.querySelectorAll('input[type="file"].html5-upload-input'),
+          ...document.querySelectorAll('input[type="file"]'),
+        ].filter(Boolean);
+        const fileInput = fileCandidates.find(isVisibleFile) || fileCandidates.find((el) => !el.disabled) || null;
+        if (fileInput) {
+          const bin = atob(data.imageBase64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const file = new File([bytes], data.imageName, { type: data.imageType || 'image/png' });
+          const dt = new DataTransfer();
+          dt.items.add(file);
+          fileInput.files = dt.files;
+          const jq = window.jQuery || window.$;
+          if (jq && (jq(fileInput).data('blueimp-fileupload') || jq(fileInput).data('fileupload'))) {
+            jq(fileInput).fileupload('add', { files: [file] });
+          } else {
+            fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          filled.push('PNG');
         } else {
-          fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+          missing.push('PNG input');
         }
-        filled.push('PNG');
-      } else {
-        missing.push('PNG input');
-      }
+      });
     }
 
     if (data.title) {
-      const el = findField(['#work_title_en', 'input[name="work[title_en]"]']) || findByLabelText(/\btitle\b/i);
-      if (el) { setFieldValue(el, data.title); filled.push('Title'); }
-      else missing.push('Title');
+      await safeStep('Title', async () => {
+        const el = findField(['#work_title_en', 'input[name="work[title_en]"]']) || findByLabelText(/\btitle\b/i);
+        if (el) { setFieldValue(el, data.title); filled.push('Title'); }
+        else missing.push('Title');
+      });
     }
 
     const allTags = Array.isArray(data.tags) ? data.tags.map((t) => String(t || '').trim()).filter(Boolean) : [];
     if (allTags.length) {
-      const mainTagEl = findField(['#main-tag-en', '[id^="main-tag-"][contenteditable="true"]']);
-      const tagsEl = findField(['#supporting-tags-en', '[id^="supporting-tags-"][contenteditable="true"]', '#work_tag_field_en'], mainTagEl ? [mainTagEl] : []);
-      if (mainTagEl) {
-        await clearExistingTagPills(mainTagEl);
-        await fillContentEditableAndEnter(mainTagEl, allTags[0]);
-        filled.push('Main tag');
-      }
-      const supporting = mainTagEl ? allTags.slice(1) : allTags;
-      if (tagsEl && supporting.length) {
-        if (tagsEl.isContentEditable || tagsEl.getAttribute('contenteditable') === 'true') {
-          await clearExistingTagPills(tagsEl);
-          await fillContentEditableAndEnter(tagsEl, supporting.join(', '));
-        } else {
-          setFieldValue(tagsEl, supporting.join(', '));
+      await safeStep('Tags', async () => {
+        const mainTagEl = findField(['#main-tag-en', '[id^="main-tag-"][contenteditable="true"]']);
+        const tagsEl = findField(['#supporting-tags-en', '[id^="supporting-tags-"][contenteditable="true"]', '#work_tag_field_en'], mainTagEl ? [mainTagEl] : []);
+        if (mainTagEl) {
+          await clearExistingTagPills(mainTagEl);
+          await fillContentEditableAndEnter(mainTagEl, allTags[0]);
+          filled.push('Main tag');
         }
-        filled.push(`Tags (${supporting.length})`);
-      } else if (!mainTagEl && !tagsEl) {
-        missing.push('Main tag / Tags');
-      }
+        const supporting = mainTagEl ? allTags.slice(1) : allTags;
+        if (tagsEl && supporting.length) {
+          if (tagsEl.isContentEditable || tagsEl.getAttribute('contenteditable') === 'true') {
+            await clearExistingTagPills(tagsEl);
+            await fillContentEditableAndEnter(tagsEl, supporting.join(', '));
+          } else {
+            setFieldValue(tagsEl, supporting.join(', '));
+          }
+          filled.push(`Tags (${supporting.length})`);
+        } else if (!mainTagEl && !tagsEl) {
+          missing.push('Main tag / Tags');
+        }
+      });
     }
 
     if (data.description) {
-      const el = findField(['#work_description_en', 'textarea[name="work[description_en]"]']) || findByLabelText(/\bdescription\b/i);
-      if (el) { setFieldValue(el, data.description); filled.push('Description'); }
-      else missing.push('Description');
+      await safeStep('Description', async () => {
+        const el = findField(['#work_description_en', 'textarea[name="work[description_en]"]']) || findByLabelText(/\bdescription\b/i);
+        if (el) { setFieldValue(el, data.description); filled.push('Description'); }
+        else missing.push('Description');
+      });
     }
 
     // Optional localized Redbubble fields (de, fr, es only; artwork languages like zh stay in default fields)
