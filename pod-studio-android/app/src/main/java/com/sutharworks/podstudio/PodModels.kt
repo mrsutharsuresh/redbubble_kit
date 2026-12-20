@@ -18,7 +18,7 @@ enum class PodPlatform(
         uploadUrl = "https://www.redbubble.com/portfolio/images/new",
         hostRegex = Regex("""^https://(www\.)?redbubble\.com/""", RegexOption.IGNORE_CASE),
         uploaderRegex = Regex("""(/portfolio/images/new\b|/duplicate\b)""", RegexOption.IGNORE_CASE),
-        postSaveRegex = Regex("""(/shop/ap/\d+|/portfolio/images/\d+/edit|/portfolio/manage_works|/studio/)""", RegexOption.IGNORE_CASE),
+        postSaveRegex = Regex("""(/shop/ap/\d+|/portfolio/images/\d+/edit|/portfolio/manage_works|/portfolio/works|/studio/|/i/|/people/[^/]+/works)""", RegexOption.IGNORE_CASE),
         supportsTranslations = true
     ),
     TEEPUBLIC(

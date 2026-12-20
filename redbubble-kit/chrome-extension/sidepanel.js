@@ -11,7 +11,7 @@
       uploadUrl: 'https://www.redbubble.com/portfolio/images/new',
       hostRegex: /^https:\/\/(www\.)?redbubble\.com\//i,
       uploaderRegex: /(\/portfolio\/images\/new\b|\/duplicate\b)/i,
-      postSaveRegex: /(\/shop\/ap\/\d+|\/portfolio\/images\/\d+\/edit|\/portfolio\/manage_works|\/studio\/)/i,
+      postSaveRegex: /(\/shop\/ap\/\d+|\/portfolio\/images\/\d+\/edit|\/portfolio\/manage_works|\/portfolio\/works|\/studio\/|\/i\/|\/people\/[^/]+\/works)/i,
     },
     teepublic: {
       label: 'TeePublic',

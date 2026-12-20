@@ -560,6 +560,12 @@ class MainActivity : AppCompatActivity() {
         if (!queueActive || !binding.chkAutoSave.isChecked || attempt > 4) return
         val r = Runnable {
             if (!queueActive || queuePhase != "waiting_save") return@Runnable
+            val currentUrl = binding.webView.url
+            val matched = PodPlatform.fromUrl(currentUrl)
+            if (matched != null && !currentUrl.isNullOrBlank() && !matched.uploaderRegex.containsMatchIn(currentUrl)) {
+                handleWebViewNavigation(currentUrl)
+                return@Runnable
+            }
             val js = """
                 (() => {
                   const busyEl = [...document.querySelectorAll(
@@ -611,54 +617,35 @@ class MainActivity : AppCompatActivity() {
                 url.contains("/designs/bulk_uploader", ignoreCase = true)
             val isPostSave = !matched.uploaderRegex.containsMatchIn(url) && matched.postSaveRegex.containsMatchIn(url)
             if (!isPostSave && !isTpBulkStage2Reload) {
-                checkServerError { isErr ->
-                    if (isErr) recoverFrom500(matched)
-                }
-                return
-            }
-            errorRetries = 0
-            saveWatchdogRunnable?.let { mainHandler.removeCallbacks(it) }
-            saveWatchdogRunnable = null
-            setCountdown(0, "")
-            currentItem()?.let { uploadedIds.add(it.id) }
-            val nextIdx = items.indexOfFirst { !uploadedIds.contains(it.id) }
-            if (nextIdx < 0) {
-                saveProgressForPlatform()
-                stopQueue("All ${items.size} listings uploaded!")
-                return
-            }
-            currentIndex = nextIdx
-            saveProgressForPlatform()
-            renderCurrentItem()
-            if (isTpBulkStage2Reload) {
-                queuePhase = "filling_next"
-                val r = Runnable {
-                    if (!queueActive) return@Runnable
-                    queuePhase = "waiting_save"
-                    if (binding.chkAutoSave.isChecked) {
-                        setCountdown(11_000, "to publish")
+                checkServerError { errType ->
+                    when (errType) {
+                        "404" -> {
+                            // Post-save redirect returned 404 (e.g. CDN propagation delay) after leaving uploader: treat as saved and advance
+                            if (!matched.uploaderRegex.containsMatchIn(url)) {
+                                advanceAfterSave(matched, "Saved (redirect 404 ignored) — ")
+                            } else {
+                                recoverFrom500(matched)
+                            }
+                        }
+                        "500" -> recoverFrom500(matched)
                     }
-                    runAutofill(items[nextIdx], forQueue = true) {}
                 }
-                pendingQueueRunnable = r
-                mainHandler.postDelayed(r, 1500)
                 return
             }
-            val gapMs = Random.nextLong(30_000, 38_001)
-            queuePhase = "cooldown_next"
-            setCountdown(gapMs, "to load new art")
-            showStatus("Saved! Waiting ${gapMs / 1000}s before loading #${items[nextIdx].number}…", isError = false)
-            val r = Runnable {
-                if (!queueActive) return@Runnable
-                queuePhase = "waiting_next_load"
-                setCountdown(0, "")
-                binding.webView.loadUrl(effectiveUploadUrl(matched))
-            }
-            pendingQueueRunnable = r
-            mainHandler.postDelayed(r, gapMs)
+            advanceAfterSave(matched, "Saved! ")
         } else if (queuePhase == "waiting_next_load") {
             if (!matched.uploaderRegex.containsMatchIn(url)) {
-                checkServerError { isErr -> if (isErr) recoverFrom500(matched) }
+                checkServerError { errType ->
+                    when (errType) {
+                        "404" -> {
+                            // Template/duplicate URL 404'd — fall back to platform's default uploadUrl
+                            saveTemplateUrlForPlatform("")
+                            binding.edtTemplateUrl.setText("")
+                            recoverFrom500(matched)
+                        }
+                        "500" -> recoverFrom500(matched)
+                    }
+                }
                 return
             }
             val nextItem = currentItem() ?: return
@@ -678,17 +665,69 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun checkServerError(cb: (Boolean) -> Unit) {
+    private fun advanceAfterSave(matched: PodPlatform, prefix: String) {
+        errorRetries = 0
+        saveWatchdogRunnable?.let { mainHandler.removeCallbacks(it) }
+        saveWatchdogRunnable = null
+        setCountdown(0, "")
+        currentItem()?.let { uploadedIds.add(it.id) }
+        val nextIdx = items.indexOfFirst { !uploadedIds.contains(it.id) }
+        if (nextIdx < 0) {
+            saveProgressForPlatform()
+            stopQueue("All ${items.size} listings uploaded!")
+            return
+        }
+        currentIndex = nextIdx
+        saveProgressForPlatform()
+        renderCurrentItem()
+        val isTpBulk = matched == PodPlatform.TEEPUBLIC &&
+            (binding.webView.url?.contains("/designs/bulk_uploader", ignoreCase = true) == true)
+        if (isTpBulk) {
+            queuePhase = "filling_next"
+            val r = Runnable {
+                if (!queueActive) return@Runnable
+                queuePhase = "waiting_save"
+                if (binding.chkAutoSave.isChecked) {
+                    setCountdown(11_000, "to publish")
+                }
+                runAutofill(items[nextIdx], forQueue = true) {}
+            }
+            pendingQueueRunnable = r
+            mainHandler.postDelayed(r, 1500)
+            return
+        }
+        val gapMs = Random.nextLong(30_000, 38_001)
+        queuePhase = "cooldown_next"
+        setCountdown(gapMs, "to load new art")
+        showStatus("${prefix}Waiting ${gapMs / 1000}s before loading #${items[nextIdx].number}…", isError = false)
+        val r = Runnable {
+            if (!queueActive) return@Runnable
+            queuePhase = "waiting_next_load"
+            setCountdown(0, "")
+            binding.webView.loadUrl(effectiveUploadUrl(matched))
+        }
+        pendingQueueRunnable = r
+        mainHandler.postDelayed(r, gapMs)
+    }
+
+    private fun checkServerError(cb: (String) -> Unit) {
         val js = """
             (() => {
               const hasForm = !!document.querySelector('#product-editor, #add-new-work, #work_title_en, #design_design_title');
               if (hasForm) return 'false';
               const t = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 600) : '')).toLowerCase();
-              return (/\b(500|502|503|504)\b|something went wrong|internal server error|application error/.test(t)) ? 'true' : 'false';
+              if (/\b404\b|page not found|we couldn't find|not found/.test(t)) return '404';
+              if (/\b(500|502|503|504)\b|something went wrong|internal server error|application error/.test(t)) return '500';
+              return 'false';
             })();
         """.trimIndent()
         binding.webView.evaluateJavascript(js) { raw ->
-            cb(raw?.contains("true") == true)
+            val v = when {
+                raw?.contains("404") == true -> "404"
+                raw?.contains("500") == true -> "500"
+                else -> "false"
+            }
+            cb(v)
         }
     }
 
