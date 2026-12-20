@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -21,32 +22,59 @@
             android:layout_height="38dp"
             android:layout_weight="1" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLoadFolder"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="6dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="10dp"
             android:text="Folder"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            app:icon="@drawable/ic_folder"
+            app:iconSize="16dp"
+            app:iconPadding="4dp"
+            app:iconGravity="textStart" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSampleXlsx"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="10dp"
             android:text="Sample"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            app:icon="@drawable/ic_table"
+            app:iconSize="16dp"
+            app:iconPadding="4dp"
+            app:iconGravity="textStart" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTogglePanel"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="10dp"
             android:text="Controls"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            app:icon="@drawable/ic_tune"
+            app:iconSize="16dp"
+            app:iconPadding="4dp"
+            app:iconGravity="textStart" />
     </LinearLayout>
 
     <!-- Collapsible Studio Controls (Collapse for full-screen login / human verification) -->
@@ -118,38 +146,74 @@
             android:layout_marginTop="8dp"
             android:gravity="center_vertical">
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPrev"
                 style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="48dp"
-                android:layout_height="38dp"
-                android:text="◀" />
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="0dp"
+                android:contentDescription="Previous listing"
+                app:icon="@drawable/ic_arrow_back"
+                app:iconSize="18dp"
+                app:iconPadding="0dp"
+                app:iconGravity="textStart" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnNext"
                 style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="48dp"
-                android:layout_height="38dp"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
                 android:layout_marginStart="4dp"
-                android:text="▶" />
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="0dp"
+                android:contentDescription="Next listing"
+                app:icon="@drawable/ic_arrow_forward"
+                app:iconSize="18dp"
+                app:iconPadding="0dp"
+                app:iconGravity="textStart" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDoneNext"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="36dp"
                 android:layout_marginStart="6dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="10dp"
                 android:text="Done"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                app:icon="@drawable/ic_check"
+                app:iconSize="16dp"
+                app:iconPadding="4dp"
+                app:iconGravity="textStart" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAutofill"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="36dp"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="10dp"
                 android:text="Autofill Page"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                app:icon="@drawable/ic_auto_fix"
+                app:iconSize="16dp"
+                app:iconPadding="4dp"
+                app:iconGravity="textStart" />
         </LinearLayout>
 
         <LinearLayout
@@ -166,25 +230,43 @@
                 android:text="Auto-Save"
                 android:textSize="12sp" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBulk25"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
                 android:layout_marginStart="6dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="10dp"
                 android:text="Bulk 25"
                 android:textSize="11sp"
-                android:visibility="gone" />
+                android:visibility="gone"
+                app:icon="@drawable/ic_upload"
+                app:iconSize="15dp"
+                app:iconPadding="4dp"
+                app:iconGravity="textStart" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnQueueToggle"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="10dp"
                 android:text="Start Queue"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                app:icon="@drawable/ic_play_arrow"
+                app:iconSize="16dp"
+                app:iconPadding="4dp"
+                app:iconGravity="textStart" />
 
             <TextView
                 android:id="@+id/txtTimerPill"

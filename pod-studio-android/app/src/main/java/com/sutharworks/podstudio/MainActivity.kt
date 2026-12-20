@@ -429,6 +429,7 @@ class MainActivity : AppCompatActivity() {
         queuePhase = "waiting_save"
         errorRetries = 0
         binding.btnQueueToggle.text = "Stop Queue"
+        binding.btnQueueToggle.setIconResource(R.drawable.ic_stop)
         val isAutoSave = binding.chkAutoSave.isChecked
         if (isAutoSave) {
             setCountdown(60_000, if (currentPlatform == PodPlatform.TEEPUBLIC) "to publish" else "to save")
@@ -443,6 +444,7 @@ class MainActivity : AppCompatActivity() {
         pendingQueueRunnable = null
         setCountdown(0, "")
         binding.btnQueueToggle.text = "Start Queue"
+        binding.btnQueueToggle.setIconResource(R.drawable.ic_play_arrow)
         if (msg.isNotBlank()) showStatus(msg, isError)
     }
 
