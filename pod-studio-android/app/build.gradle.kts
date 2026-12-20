@@ -24,7 +24,7 @@ android {
         targetSdk = 33
         val ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionCode = ciRun + 10
-        versionName = "1.4.$ciRun"
+        versionName = "0.1.0"
     }
 
     signingConfigs {

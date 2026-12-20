@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "POD Studio",
-  "version": "1.4.0",
+  "version": "0.1.0",
   "description": "Multi-platform POD upload companion for Redbubble, TeePublic, Zazzle, Society6, Threadless, Amazon Merch, Printful, and Printify.",
   "permissions": [
     "sidePanel",
