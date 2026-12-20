@@ -347,10 +347,21 @@ class MainActivity : AppCompatActivity() {
         saveCurrentPosition()
     }
 
+    private fun findNextPendingIndex(startFrom: Int = currentIndex + 1): Int {
+        if (items.isEmpty()) return -1
+        for (i in startFrom until items.size) {
+            if (!uploadedIds.contains(items[i].id)) return i
+        }
+        for (i in 0 until startFrom.coerceAtMost(items.size)) {
+            if (!uploadedIds.contains(items[i].id)) return i
+        }
+        return -1
+    }
+
     private fun markCurrentUploadedAndAdvance() {
         val cur = currentItem() ?: return
         uploadedIds.add(cur.id)
-        val next = items.indexOfFirst { !uploadedIds.contains(it.id) }
+        val next = findNextPendingIndex(currentIndex + 1)
         if (next >= 0) currentIndex = next
         saveProgressForPlatform()
         renderCurrentItem()
@@ -706,7 +717,7 @@ class MainActivity : AppCompatActivity() {
         saveWatchdogRunnable = null
         setCountdown(0, "")
         currentItem()?.let { uploadedIds.add(it.id) }
-        val nextIdx = items.indexOfFirst { !uploadedIds.contains(it.id) }
+        val nextIdx = findNextPendingIndex(currentIndex + 1)
         if (nextIdx < 0) {
             saveProgressForPlatform()
             stopQueue("All ${items.size} listings uploaded!")
