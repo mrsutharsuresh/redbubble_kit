@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private var countdownEndMs = 0L
     private var countdownLabel = ""
     private var pendingQueueRunnable: Runnable? = null
+    private var saveWatchdogRunnable: Runnable? = null
 
     private val countdownRunnable = object : Runnable {
         override fun run() {
@@ -270,6 +271,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun prefsKey(): String = "done_${currentPlatform.key}"
+    private fun currentIdPrefsKey(): String = "current_id_${currentPlatform.key}"
 
     private fun loadProgressForPlatform() {
         val prefs = getSharedPreferences("pod_studio", MODE_PRIVATE)
@@ -281,6 +283,14 @@ class MainActivity : AppCompatActivity() {
         getSharedPreferences("pod_studio", MODE_PRIVATE)
             .edit()
             .putStringSet(prefsKey(), uploadedIds.toSet())
+            .putString(currentIdPrefsKey(), currentItem()?.id ?: "")
+            .apply()
+    }
+
+    private fun saveCurrentPosition() {
+        getSharedPreferences("pod_studio", MODE_PRIVATE)
+            .edit()
+            .putString(currentIdPrefsKey(), currentItem()?.id ?: "")
             .apply()
     }
 
@@ -289,20 +299,30 @@ class MainActivity : AppCompatActivity() {
     private fun stepItem(delta: Int) {
         if (items.isEmpty()) return
         currentIndex = (currentIndex + delta).coerceIn(0, items.lastIndex)
+        saveCurrentPosition()
         renderCurrentItem()
     }
 
     private fun jumpToFirstPending() {
+        val savedId = getSharedPreferences("pod_studio", MODE_PRIVATE).getString(currentIdPrefsKey(), "")
+        if (!savedId.isNullOrBlank()) {
+            val savedIdx = items.indexOfFirst { it.id == savedId && !uploadedIds.contains(it.id) }
+            if (savedIdx >= 0) {
+                currentIndex = savedIdx
+                return
+            }
+        }
         val idx = items.indexOfFirst { !uploadedIds.contains(it.id) }
         if (idx >= 0) currentIndex = idx
+        saveCurrentPosition()
     }
 
     private fun markCurrentUploadedAndAdvance() {
         val cur = currentItem() ?: return
         uploadedIds.add(cur.id)
-        saveProgressForPlatform()
         val next = items.indexOfFirst { !uploadedIds.contains(it.id) }
         if (next >= 0) currentIndex = next
+        saveProgressForPlatform()
         renderCurrentItem()
     }
 
@@ -527,9 +547,38 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (isAutoSave) {
-            setCountdown(60_000, if (currentPlatform == PodPlatform.TEEPUBLIC) "to publish" else "to save")
+            val saveDelay = if (currentPlatform == PodPlatform.TEEPUBLIC) 12_000L else 60_000L
+            setCountdown(saveDelay, if (currentPlatform == PodPlatform.TEEPUBLIC) "to publish" else "to save")
+            scheduleSaveWatchdog(saveDelay + 25_000L)
         }
+        saveCurrentPosition()
         runAutofill(cur, forQueue = true) {}
+    }
+
+    private fun scheduleSaveWatchdog(delayMs: Long, attempt: Int = 1) {
+        saveWatchdogRunnable?.let { mainHandler.removeCallbacks(it) }
+        if (!queueActive || !binding.chkAutoSave.isChecked || attempt > 4) return
+        val r = Runnable {
+            if (!queueActive || queuePhase != "waiting_save") return@Runnable
+            val js = """
+                (() => {
+                  const busy = !!document.querySelector('.upload-progress:not([style*="display: none"]), .uploading, [aria-busy="true"], .preview-loading');
+                  if (busy) return 'busy';
+                  const btn = document.querySelector('#submit-work, input[type="submit"][value*="Save work" i], button[name="commit"][value="publish"]');
+                  if (btn && !btn.disabled) { btn.click(); return 'retried_click'; }
+                  return 'no_btn';
+                })();
+            """.trimIndent()
+            binding.webView.evaluateJavascript(js) { raw ->
+                if (!queueActive || queuePhase != "waiting_save") return@evaluateJavascript
+                if (raw?.contains("retried_click") == true) {
+                    showStatus("Preview ready — retried Save click ($attempt/4)…", isError = false)
+                }
+                scheduleSaveWatchdog(12_000L, attempt + 1)
+            }
+        }
+        saveWatchdogRunnable = r
+        mainHandler.postDelayed(r, delayMs)
     }
 
     private fun stopQueue(msg: String, isError: Boolean = false) {
@@ -537,6 +586,8 @@ class MainActivity : AppCompatActivity() {
         queuePhase = "idle"
         pendingQueueRunnable?.let { mainHandler.removeCallbacks(it) }
         pendingQueueRunnable = null
+        saveWatchdogRunnable?.let { mainHandler.removeCallbacks(it) }
+        saveWatchdogRunnable = null
         setCountdown(0, "")
         binding.btnQueueToggle.text = "Start Queue"
         binding.btnQueueToggle.setIconResource(R.drawable.ic_play_arrow)
@@ -558,15 +609,18 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             errorRetries = 0
+            saveWatchdogRunnable?.let { mainHandler.removeCallbacks(it) }
+            saveWatchdogRunnable = null
             setCountdown(0, "")
             currentItem()?.let { uploadedIds.add(it.id) }
-            saveProgressForPlatform()
             val nextIdx = items.indexOfFirst { !uploadedIds.contains(it.id) }
             if (nextIdx < 0) {
+                saveProgressForPlatform()
                 stopQueue("All ${items.size} listings uploaded!")
                 return
             }
             currentIndex = nextIdx
+            saveProgressForPlatform()
             renderCurrentItem()
             if (isTpBulkStage2Reload) {
                 queuePhase = "filling_next"
@@ -605,7 +659,9 @@ class MainActivity : AppCompatActivity() {
                 if (!queueActive) return@Runnable
                 queuePhase = "waiting_save"
                 if (binding.chkAutoSave.isChecked) {
-                    setCountdown(62_000, if (matched == PodPlatform.TEEPUBLIC) "to publish" else "to save")
+                    val saveDelay = if (matched == PodPlatform.TEEPUBLIC) 12_000L else 62_000L
+                    setCountdown(saveDelay, if (matched == PodPlatform.TEEPUBLIC) "to publish" else "to save")
+                    scheduleSaveWatchdog(saveDelay + 25_000L)
                 }
                 runAutofill(nextItem, forQueue = true) {}
             }

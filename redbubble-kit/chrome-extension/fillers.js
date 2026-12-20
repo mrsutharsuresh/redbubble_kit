@@ -415,11 +415,18 @@
           return txt === 'save work' || txt === 'publish' || txt === 'save';
         }) || null;
       };
-      const isUploading = () => !!document.querySelector('.upload-progress:not([style*="display: none"]), .uploading, [aria-busy="true"]');
+      const isBusyOrGenerating = () => {
+        if (document.querySelector('.upload-progress:not([style*="display: none"]), .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i]')) {
+          return true;
+        }
+        const formEl = document.querySelector('#add-new-work, form[action*="portfolio/images"]');
+        const txt = (formEl?.innerText || '').toLowerCase();
+        return /generating\s+preview|preview\s+(is\s+)?still\s+loading|processing\s+your\s+image/.test(txt);
+      };
       let saveBtn = null;
-      for (let i = 0; i < 90; i++) {
+      for (let i = 0; i < 180; i++) {
         await sleep(500);
-        if (!isUploading()) {
+        if (!isBusyOrGenerating()) {
           saveBtn = findSaveBtn();
           if (saveBtn) break;
         }
@@ -428,8 +435,17 @@
         const targetDelay = Number(data.autoSaveDelayMs) || 0;
         const remaining = targetDelay - (Date.now() - fillerStartMs);
         if (remaining > 0) await sleep(remaining);
-        saveBtn = findSaveBtn() || saveBtn;
-        saveBtn.click();
+        for (let attempt = 0; attempt < 4; attempt++) {
+          if (attempt > 0) {
+            for (let w = 0; w < 24 && isBusyOrGenerating(); w++) await sleep(500);
+          }
+          saveBtn = findSaveBtn() || saveBtn;
+          if (!saveBtn) break;
+          saveBtn.click();
+          await sleep(6000);
+          // If still on the same form (e.g., "preview still loading" error), wait and retry click
+          if (!findSaveBtn()) break;
+        }
         filled.push('Auto-saved');
       } else {
         missing.push('Save button not ready');
