@@ -976,6 +976,8 @@
     selectWorkbookWork(activeId);
   }
 
+  let bulkAttachRunId = 0;
+
   async function attachTeePublicBulk25(statusEl) {
     if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.scripting) return;
     if (!excelQueue) return;
@@ -999,6 +1001,7 @@
     }
     const attachFn = window.PodFillers && window.PodFillers.teepublicBulkAttach;
     if (!attachFn) return;
+    const runId = ++bulkAttachRunId;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const getBulkState = async () => {
       try {
@@ -1009,25 +1012,34 @@
             const pubIds = (document.querySelector('#public_ids')?.value || '').split(',').map((s) => s.trim()).filter(Boolean).length;
             const tiles = document.querySelectorAll('.jsBulkUploaderImages > *').length;
             const statusTxt = (document.querySelector('.jsBulkUploaderStatus')?.textContent || '').toLowerCase();
+            const bodyTxt = (document.querySelector('#bulk_uploader')?.innerText || '').slice(0, 1200).toLowerCase();
+            const limitReached = /limit|24\s*hour|daily\s*cap|too\s*many|maximum\s*reached/.test(statusTxt + ' ' + bodyTxt);
             const uploading = /uploading|processing|%\b/.test(statusTxt)
               || !!document.querySelector('.jsBulkUploader .progress:not([style*="display: none"]), .jsBulkUploader .uploading');
-            return { pubIds, tiles, uploading };
+            return { pubIds, tiles, uploading, limitReached };
           },
         });
-        return (res && res[0] && res[0].result) || { pubIds: 0, tiles: 0, uploading: false };
+        return (res && res[0] && res[0].result) || { pubIds: 0, tiles: 0, uploading: false, limitReached: false };
       } catch (_) {
-        return { pubIds: 0, tiles: 0, uploading: false };
+        return { pubIds: 0, tiles: 0, uploading: false, limitReached: false };
       }
     };
 
     let attached = 0;
     for (const item of items) {
+      if (runId !== bulkAttachRunId) return;
       attached += 1;
       const before = await getBulkState();
+      if (before.limitReached) {
+        statusEl.textContent = `Uploaded ${before.pubIds} PNG(s) (TeePublic limit reached) — click Start assistive queue to autofill.`;
+        statusEl.className = 'autofill-status ok';
+        return;
+      }
       statusEl.textContent = `Uploading ${attached}/${items.length}: ${item.file.name}…`;
       statusEl.className = 'autofill-status ok';
       statusEl.hidden = false;
       const b64 = await bufferToBase64(item.file);
+      if (runId !== bulkAttachRunId) return;
       const res = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         world: 'MAIN',
@@ -1040,18 +1052,30 @@
         statusEl.className = 'autofill-status err';
         return;
       }
-      // Wait for TeePublic to finish uploading this PNG before moving to the next
-      for (let poll = 0; poll < 120; poll++) {
+      // Wait for TeePublic to finish uploading this PNG (stop early if limit reached or cancelled)
+      let stoppedByLimit = false;
+      for (let poll = 0; poll < 60; poll++) {
         await sleep(500);
+        if (runId !== bulkAttachRunId) return;
         const now = await getBulkState();
+        if (now.limitReached) {
+          stoppedByLimit = true;
+          break;
+        }
         if (now.pubIds > before.pubIds || (now.tiles > before.tiles && !now.uploading)) {
           break;
         }
       }
+      if (stoppedByLimit) {
+        const now = await getBulkState();
+        statusEl.textContent = `Uploaded ${now.pubIds} PNG(s) (TeePublic limit reached) — click Start assistive queue to autofill.`;
+        statusEl.className = 'autofill-status ok';
+        return;
+      }
       statusEl.textContent = `Uploaded ${attached}/${items.length} — waiting 1s…`;
       await sleep(1000);
     }
-    statusEl.textContent = `Uploaded ${attached} PNG(s)! Click GET STARTED, then click Start assistive queue.`;
+    statusEl.textContent = `Uploaded ${attached} PNG(s)! Click GET STARTED or Start assistive queue.`;
     statusEl.className = 'autofill-status ok';
   }
 
@@ -1195,7 +1219,8 @@
         return;
       }
       if (isBulkMode && /\/designs\/bulk_uploader\b/i.test(tab.url)) {
-        // Check if Stage 1 dropzone is still visible (user hasn't clicked GET STARTED yet)
+        // Cancel any ongoing bulk attach loop and immediately start autofilling uploaded designs
+        bulkAttachRunId += 1;
         const check = await chrome.scripting.executeScript({
           target: { tabId: tab.id },
           world: 'MAIN',
@@ -1204,13 +1229,38 @@
             const ed = document.querySelector('#product-editor');
             const dzVis = dz && window.getComputedStyle(dz).display !== 'none';
             const edVis = ed && window.getComputedStyle(ed).display !== 'none';
-            return { dzVis: !!dzVis, edVis: !!edVis };
+            const pubIds = (document.querySelector('#public_ids')?.value || '').split(',').map((s) => s.trim()).filter(Boolean).length;
+            const tiles = document.querySelectorAll('.jsBulkUploaderImages > *').length;
+            const hasUploaded = pubIds > 0 || tiles > 0;
+            if (dzVis && !edVis && hasUploaded) {
+              const startBtn = document.querySelector('.jsBulkUploaderGetStarted, #bulk_uploader .jsGetStarted')
+                || [...document.querySelectorAll('#bulk_uploader button, #bulk_uploader a')].find(
+                  (el) => /get\s*started/i.test((el.textContent || '').trim())
+                );
+              if (startBtn) startBtn.click();
+            }
+            return { dzVis: !!dzVis, edVis: !!edVis, hasUploaded };
           },
         });
         const st = check && check[0] && check[0].result;
         if (st && st.dzVis && !st.edVis) {
-          stopAssistiveQueue('Attach 25 PNGs, wait for uploads, and click GET STARTED first.', true);
-          return;
+          if (!st.hasUploaded) {
+            stopAssistiveQueue('No uploaded PNGs found yet. Attach PNGs or upload at least 1 design first.', true);
+            return;
+          }
+          // Wait briefly for Stage 2 #product-editor to appear after clicking GET STARTED
+          for (let w = 0; w < 12; w++) {
+            await sleep(500);
+            const edRes = await chrome.scripting.executeScript({
+              target: { tabId: tab.id },
+              world: 'MAIN',
+              func: () => {
+                const ed = document.querySelector('#product-editor');
+                return !!(ed && window.getComputedStyle(ed).display !== 'none');
+              },
+            });
+            if (edRes && edRes[0] && edRes[0].result) break;
+          }
         }
       }
     }

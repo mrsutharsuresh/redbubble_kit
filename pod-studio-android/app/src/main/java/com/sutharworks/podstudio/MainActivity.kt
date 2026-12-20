@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private var queueActive = false
     private var queuePhase = "idle" // idle, waiting_save, cooldown_next, waiting_next_load
     private var errorRetries = 0
+    private var bulkAttachRunId = 0
     private var countdownEndMs = 0L
     private var countdownLabel = ""
     private var pendingQueueRunnable: Runnable? = null
@@ -158,9 +159,9 @@ class MainActivity : AppCompatActivity() {
                     currentPlatform = selected
                     stopQueue("Switched to ${selected.label}.")
                     loadProgressForPlatform()
+                    loadTemplateUrlForPlatform()
                     binding.btnBulk25.visibility = if (selected == PodPlatform.TEEPUBLIC) View.VISIBLE else View.GONE
-                    val targetUrl = selected.bulkUrl ?: selected.uploadUrl
-                    binding.webView.loadUrl(targetUrl)
+                    binding.webView.loadUrl(effectiveUploadUrl(selected))
                     renderCurrentItem()
                 }
             }
@@ -194,6 +195,20 @@ class MainActivity : AppCompatActivity() {
         binding.btnQueueToggle.setOnClickListener {
             if (queueActive) stopQueue("Queue stopped.") else startQueue()
         }
+        binding.btnUseCurrentUrl.setOnClickListener {
+            val url = binding.webView.url?.trim().orEmpty()
+            if (url.isNotBlank()) {
+                binding.edtTemplateUrl.setText(url)
+                saveTemplateUrlForPlatform(url)
+                showStatus("Saved template URL for ${currentPlatform.label}.", isError = false)
+            }
+        }
+        binding.btnOpenTemplateUrl.setOnClickListener {
+            val url = binding.edtTemplateUrl.text?.toString()?.trim().orEmpty()
+            saveTemplateUrlForPlatform(url)
+            binding.webView.loadUrl(effectiveUploadUrl(currentPlatform))
+        }
+        loadTemplateUrlForPlatform()
     }
 
     private fun loadFolderUri(treeUri: Uri) {
@@ -227,6 +242,31 @@ class MainActivity : AppCompatActivity() {
             renderCurrentItem()
             showStatus("Loaded ${items.size} listings (${imageUris.size} images).", isError = false)
         }
+    }
+
+    private fun templatePrefsKey(platform: PodPlatform = currentPlatform): String = "template_url_${platform.key}"
+
+    private fun loadTemplateUrlForPlatform() {
+        val saved = getSharedPreferences("pod_studio", MODE_PRIVATE)
+            .getString(templatePrefsKey(), "") ?: ""
+        binding.edtTemplateUrl.setText(saved)
+    }
+
+    private fun saveTemplateUrlForPlatform(url: String) {
+        getSharedPreferences("pod_studio", MODE_PRIVATE)
+            .edit()
+            .putString(templatePrefsKey(), url.trim())
+            .apply()
+    }
+
+    private fun effectiveUploadUrl(platform: PodPlatform): String {
+        val saved = if (platform == currentPlatform) {
+            binding.edtTemplateUrl.text?.toString()?.trim().orEmpty()
+        } else {
+            getSharedPreferences("pod_studio", MODE_PRIVATE)
+                .getString(templatePrefsKey(platform), "")?.trim().orEmpty()
+        }
+        return saved.ifBlank { platform.bulkUrl ?: platform.uploadUrl }
     }
 
     private fun prefsKey(): String = "done_${currentPlatform.key}"
@@ -386,10 +426,12 @@ class MainActivity : AppCompatActivity() {
             showStatus("No pending PNGs loaded. Select Folder first.", isError = true)
             return
         }
+        val runId = ++bulkAttachRunId
         val fillersJs = assets.open("extension/fillers.js").bufferedReader().use { it.readText() }
         fun attachAt(idx: Int) {
+            if (runId != bulkAttachRunId) return
             if (idx >= pending.size) {
-                showStatus("Uploaded ${pending.size} PNGs! Click GET STARTED, then Start Queue.", isError = false)
+                showStatus("Uploaded ${pending.size} PNGs! Tap Start Queue to autofill.", isError = false)
                 return
             }
             val item = pending[idx]
@@ -407,11 +449,23 @@ class MainActivity : AppCompatActivity() {
             val js = """
                 (() => {
                   if (!window.PodFillers) { $fillersJs }
+                  const statusTxt = (document.querySelector('.jsBulkUploaderStatus')?.textContent || '').toLowerCase();
+                  const bodyTxt = (document.querySelector('#bulk_uploader')?.innerText || '').slice(0, 1200).toLowerCase();
+                  const limitReached = /limit|24\s*hour|daily\s*cap|too\s*many|maximum\s*reached/.test(statusTxt + ' ' + bodyTxt);
+                  if (limitReached) {
+                    const pubIds = (document.querySelector('#public_ids')?.value || '').split(',').map(s => s.trim()).filter(Boolean).length;
+                    return JSON.stringify({ ok: false, limitReached: true, pubIds });
+                  }
                   return JSON.stringify(window.PodFillers.teepublicBulkAttach($arg));
                 })();
             """.trimIndent()
             showStatus("Uploading ${idx + 1}/${pending.size}: ${item.imageName}…", isError = false)
-            binding.webView.evaluateJavascript(js) {
+            binding.webView.evaluateJavascript(js) { raw ->
+                if (runId != bulkAttachRunId) return@evaluateJavascript
+                if (raw != null && raw.contains("limitReached")) {
+                    showStatus("TeePublic limit reached — tap Start Queue to autofill uploaded designs.", isError = false)
+                    return@evaluateJavascript
+                }
                 // Wait 2.5s + 1s settle per PNG on mobile WebView
                 mainHandler.postDelayed({ attachAt(idx + 1) }, 3500)
             }
@@ -425,12 +479,53 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Load a folder first", Toast.LENGTH_SHORT).show()
             return
         }
+        // Stop any ongoing bulk attach loop so queue starts immediately on already-uploaded designs
+        bulkAttachRunId += 1
         queueActive = true
         queuePhase = "waiting_save"
         errorRetries = 0
         binding.btnQueueToggle.text = "Stop Queue"
         binding.btnQueueToggle.setIconResource(R.drawable.ic_stop)
         val isAutoSave = binding.chkAutoSave.isChecked
+
+        val isTpBulk = currentPlatform == PodPlatform.TEEPUBLIC &&
+            (binding.webView.url?.contains("/designs/bulk_uploader", ignoreCase = true) == true)
+        if (isTpBulk) {
+            val checkAndStartJs = """
+                (() => {
+                  const dz = document.querySelector('#bulk_uploader .jsBulkUploaderDropzone');
+                  const ed = document.querySelector('#product-editor');
+                  const dzVis = dz && window.getComputedStyle(dz).display !== 'none';
+                  const edVis = ed && window.getComputedStyle(ed).display !== 'none';
+                  const pubIds = (document.querySelector('#public_ids')?.value || '').split(',').map(s => s.trim()).filter(Boolean).length;
+                  const tiles = document.querySelectorAll('.jsBulkUploaderImages > *').length;
+                  const hasUploaded = pubIds > 0 || tiles > 0;
+                  if (dzVis && !edVis && hasUploaded) {
+                    const startBtn = document.querySelector('.jsBulkUploaderGetStarted, #bulk_uploader .jsGetStarted')
+                      || [...document.querySelectorAll('#bulk_uploader button, #bulk_uploader a')].find(el => /get\s*started/i.test((el.textContent || '').trim()));
+                    if (startBtn) { startBtn.click(); return 'clicked_start'; }
+                  }
+                  if (dzVis && !edVis && !hasUploaded) return 'no_uploads';
+                  return 'ready';
+                })();
+            """.trimIndent()
+            binding.webView.evaluateJavascript(checkAndStartJs) { raw ->
+                if (!queueActive) return@evaluateJavascript
+                if (raw?.contains("no_uploads") == true) {
+                    stopQueue("Upload at least 1 PNG first, then tap Start Queue.", isError = true)
+                    return@evaluateJavascript
+                }
+                val delayBeforeFill = if (raw?.contains("clicked_start") == true) 1500L else 0L
+                if (isAutoSave) {
+                    setCountdown((if (isTpBulk) 11_000L else 60_000L) + delayBeforeFill, "to publish")
+                }
+                mainHandler.postDelayed({
+                    if (queueActive) runAutofill(cur, forQueue = true) {}
+                }, delayBeforeFill)
+            }
+            return
+        }
+
         if (isAutoSave) {
             setCountdown(60_000, if (currentPlatform == PodPlatform.TEEPUBLIC) "to publish" else "to save")
         }
@@ -453,8 +548,10 @@ class MainActivity : AppCompatActivity() {
         val matched = PodPlatform.fromUrl(url) ?: return
 
         if (queuePhase == "waiting_save") {
+            val isTpBulkStage2Reload = matched == PodPlatform.TEEPUBLIC &&
+                url.contains("/designs/bulk_uploader", ignoreCase = true)
             val isPostSave = !matched.uploaderRegex.containsMatchIn(url) && matched.postSaveRegex.containsMatchIn(url)
-            if (!isPostSave) {
+            if (!isPostSave && !isTpBulkStage2Reload) {
                 checkServerError { isErr ->
                     if (isErr) recoverFrom500(matched)
                 }
@@ -471,6 +568,20 @@ class MainActivity : AppCompatActivity() {
             }
             currentIndex = nextIdx
             renderCurrentItem()
+            if (isTpBulkStage2Reload) {
+                queuePhase = "filling_next"
+                val r = Runnable {
+                    if (!queueActive) return@Runnable
+                    queuePhase = "waiting_save"
+                    if (binding.chkAutoSave.isChecked) {
+                        setCountdown(11_000, "to publish")
+                    }
+                    runAutofill(items[nextIdx], forQueue = true) {}
+                }
+                pendingQueueRunnable = r
+                mainHandler.postDelayed(r, 1500)
+                return
+            }
             val gapMs = Random.nextLong(30_000, 38_001)
             queuePhase = "cooldown_next"
             setCountdown(gapMs, "to load new art")
@@ -479,7 +590,7 @@ class MainActivity : AppCompatActivity() {
                 if (!queueActive) return@Runnable
                 queuePhase = "waiting_next_load"
                 setCountdown(0, "")
-                binding.webView.loadUrl(matched.uploadUrl)
+                binding.webView.loadUrl(effectiveUploadUrl(matched))
             }
             pendingQueueRunnable = r
             mainHandler.postDelayed(r, gapMs)
@@ -532,7 +643,7 @@ class MainActivity : AppCompatActivity() {
             if (!queueActive) return@Runnable
             queuePhase = "waiting_next_load"
             setCountdown(0, "")
-            binding.webView.loadUrl(matched.uploadUrl)
+            binding.webView.loadUrl(effectiveUploadUrl(matched))
         }
         pendingQueueRunnable = r
         mainHandler.postDelayed(r, waitMs)
