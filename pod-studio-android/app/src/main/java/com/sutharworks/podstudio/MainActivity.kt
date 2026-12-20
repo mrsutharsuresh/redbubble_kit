@@ -562,8 +562,16 @@ class MainActivity : AppCompatActivity() {
             if (!queueActive || queuePhase != "waiting_save") return@Runnable
             val js = """
                 (() => {
-                  const busy = !!document.querySelector('.upload-progress:not([style*="display: none"]), .uploading, [aria-busy="true"], .preview-loading');
-                  if (busy) return 'busy';
+                  const busyEl = [...document.querySelectorAll(
+                    '.upload-progress, .progress, .progress-bar, [role="progressbar"], .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i], [class*="spinner" i]'
+                  )].find((el) => {
+                    const st = window.getComputedStyle(el);
+                    return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0;
+                  });
+                  if (busyEl) return 'busy';
+                  const formEl = document.querySelector('#add-new-work, form[action*="portfolio/images"], #bulk_uploader');
+                  const txt = (formEl ? formEl.innerText : '').toLowerCase();
+                  if (/\b\d{1,3}%\b|uploading\b|generating\s+preview|preview\s+(is\s+)?still\s+loading|processing\s+your\s+image/.test(txt)) return 'busy';
                   const btn = document.querySelector('#submit-work, input[type="submit"][value*="Save work" i], button[name="commit"][value="publish"]');
                   if (btn && !btn.disabled) { btn.click(); return 'retried_click'; }
                   return 'no_btn';

@@ -416,28 +416,41 @@
         }) || null;
       };
       const isBusyOrGenerating = () => {
-        if (document.querySelector('.upload-progress:not([style*="display: none"]), .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i]')) {
-          return true;
-        }
+        const busyEl = [...document.querySelectorAll(
+          '.upload-progress, .progress, .progress-bar, [role="progressbar"], .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i], [class*="spinner" i]'
+        )].find((el) => {
+          const st = window.getComputedStyle(el);
+          return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0;
+        });
+        if (busyEl) return true;
         const formEl = document.querySelector('#add-new-work, form[action*="portfolio/images"]');
         const txt = (formEl?.innerText || '').toLowerCase();
-        return /generating\s+preview|preview\s+(is\s+)?still\s+loading|processing\s+your\s+image/.test(txt);
+        return /\b\d{1,3}%\b|uploading\b|generating\s+preview|preview\s+(is\s+)?still\s+loading|processing\s+your\s+image/.test(txt);
       };
-      let saveBtn = null;
-      for (let i = 0; i < 180; i++) {
-        await sleep(500);
-        if (!isBusyOrGenerating()) {
-          saveBtn = findSaveBtn();
-          if (saveBtn) break;
+      const waitUntilUploadFinished = async (maxPolls = 240) => {
+        let idleStreak = 0;
+        for (let i = 0; i < maxPolls; i++) {
+          await sleep(500);
+          if (!isBusyOrGenerating() && findSaveBtn()) {
+            idleStreak += 1;
+            if (idleStreak >= 3) return true;
+          } else {
+            idleStreak = 0;
+          }
         }
-      }
+        return false;
+      };
+      const ready = await waitUntilUploadFinished(240);
+      let saveBtn = ready ? findSaveBtn() : null;
       if (saveBtn) {
         const targetDelay = Number(data.autoSaveDelayMs) || 0;
         const remaining = targetDelay - (Date.now() - fillerStartMs);
         if (remaining > 0) await sleep(remaining);
         for (let attempt = 0; attempt < 4; attempt++) {
-          if (attempt > 0) {
-            for (let w = 0; w < 24 && isBusyOrGenerating(); w++) await sleep(500);
+          const settled = await waitUntilUploadFinished(120);
+          if (!settled) {
+            missing.push('Image upload still in progress');
+            break;
           }
           saveBtn = findSaveBtn() || saveBtn;
           if (!saveBtn) break;
@@ -446,9 +459,11 @@
           // If still on the same form (e.g., "preview still loading" error), wait and retry click
           if (!findSaveBtn()) break;
         }
-        filled.push('Auto-saved');
+        if (!missing.includes('Image upload still in progress')) {
+          filled.push('Auto-saved');
+        }
       } else {
-        missing.push('Save button not ready');
+        missing.push('Save skipped: image upload or preview still in progress');
       }
     }
 
