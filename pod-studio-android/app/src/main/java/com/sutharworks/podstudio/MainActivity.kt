@@ -138,7 +138,28 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        binding.webView.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun onUploadReady(delayMs: Long) {
+                mainHandler.post {
+                    if (!queueActive || !binding.chkAutoSave.isChecked) return@post
+                    val label = if (currentPlatform == PodPlatform.TEEPUBLIC) "to publish" else "to save"
+                    val effectiveDelay = if (delayMs > 0L) delayMs else 1000L
+                    setCountdown(effectiveDelay, label)
+                    scheduleSaveWatchdog(effectiveDelay + 25_000L)
+                    showStatus("[${currentPlatform.label}] Image uploaded — saving in ${effectiveDelay / 1000}s…", isError = false)
+                }
+            }
+        }, "PodStudioBridge")
+
         binding.webView.webViewClient = object : WebViewClient() {
+            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                if (!url.isNullOrBlank()) {
+                    handleWebViewNavigation(url)
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 if (!url.isNullOrBlank()) {
@@ -547,9 +568,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (isAutoSave) {
-            val saveDelay = if (currentPlatform == PodPlatform.TEEPUBLIC) 12_000L else 60_000L
-            setCountdown(saveDelay, if (currentPlatform == PodPlatform.TEEPUBLIC) "to publish" else "to save")
-            scheduleSaveWatchdog(saveDelay + 25_000L)
+            binding.txtTimerPill.visibility = View.VISIBLE
+            binding.txtTimerPill.text = "Uploading PNG…"
         }
         saveCurrentPosition()
         runAutofill(cur, forQueue = true) {}
@@ -612,10 +632,12 @@ class MainActivity : AppCompatActivity() {
         if (!queueActive) return
         val matched = PodPlatform.fromUrl(url) ?: return
 
-        if (queuePhase == "waiting_save") {
+        if (queuePhase == "waiting_save" || queuePhase == "filling_next") {
             val isTpBulkStage2Reload = matched == PodPlatform.TEEPUBLIC &&
                 url.contains("/designs/bulk_uploader", ignoreCase = true)
-            val isPostSave = !matched.uploaderRegex.containsMatchIn(url) && matched.postSaveRegex.containsMatchIn(url)
+            val isAuthOrChallenge = Regex("""(/login|/sign_in|/auth|/challenge)""", RegexOption.IGNORE_CASE).containsMatchIn(url)
+            val isPostSave = !isAuthOrChallenge && !matched.uploaderRegex.containsMatchIn(url) &&
+                (matched.postSaveRegex.containsMatchIn(url) || matched == PodPlatform.REDBUBBLE)
             if (!isPostSave && !isTpBulkStage2Reload) {
                 checkServerError { errType ->
                     when (errType) {
@@ -654,9 +676,8 @@ class MainActivity : AppCompatActivity() {
                 if (!queueActive) return@Runnable
                 queuePhase = "waiting_save"
                 if (binding.chkAutoSave.isChecked) {
-                    val saveDelay = if (matched == PodPlatform.TEEPUBLIC) 12_000L else 62_000L
-                    setCountdown(saveDelay, if (matched == PodPlatform.TEEPUBLIC) "to publish" else "to save")
-                    scheduleSaveWatchdog(saveDelay + 25_000L)
+                    binding.txtTimerPill.visibility = View.VISIBLE
+                    binding.txtTimerPill.text = "Uploading PNG…"
                 }
                 runAutofill(nextItem, forQueue = true) {}
             }

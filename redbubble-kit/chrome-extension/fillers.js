@@ -440,12 +440,12 @@
         }
         return false;
       };
-      const ready = await waitUntilUploadFinished(240);
+      const ready = await waitUntilUploadFinished(360);
       let saveBtn = ready ? findSaveBtn() : null;
       if (saveBtn) {
         const targetDelay = Number(data.autoSaveDelayMs) || 0;
-        const remaining = targetDelay - (Date.now() - fillerStartMs);
-        if (remaining > 0) await sleep(remaining);
+        try { window.PodStudioBridge?.onUploadReady(targetDelay); } catch (_) { /* ignore */ }
+        if (targetDelay > 0) await sleep(targetDelay);
         for (let attempt = 0; attempt < 4; attempt++) {
           const settled = await waitUntilUploadFinished(120);
           if (!settled) {
@@ -721,8 +721,9 @@
         if (saveBtn) break;
       }
       if (saveBtn) {
-        const remaining = (Number(data.autoSaveDelayMs) || 0) - (Date.now() - fillerStartMs);
-        if (remaining > 0) await sleep(remaining);
+        const targetDelay = Number(data.autoSaveDelayMs) || 0;
+        try { window.PodStudioBridge?.onUploadReady(targetDelay); } catch (_) { /* ignore */ }
+        if (targetDelay > 0) await sleep(targetDelay);
         saveBtn = findSaveBtn() || saveBtn;
         const label = (saveBtn.value || saveBtn.textContent || '').trim();
         saveBtn.click();
