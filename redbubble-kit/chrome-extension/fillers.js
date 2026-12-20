@@ -122,6 +122,8 @@
 
     const filled = [];
     const missing = [];
+    let attachedFileInput = null;
+    let blueimpUploadActive = false;
     const safeStep = async (name, fn) => {
       try {
         await fn();
@@ -153,7 +155,12 @@
           dt.items.add(file);
           fileInput.files = dt.files;
           const jq = window.jQuery || window.$;
+          attachedFileInput = fileInput;
           if (jq && (jq(fileInput).data('blueimp-fileupload') || jq(fileInput).data('fileupload'))) {
+            blueimpUploadActive = true;
+            jq(fileInput).one('fileuploadalways', () => {
+              blueimpUploadActive = false;
+            });
             jq(fileInput).fileupload('add', { files: [file] });
           } else {
             fileInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -416,8 +423,19 @@
         }) || null;
       };
       const isBusyOrGenerating = () => {
+        if (blueimpUploadActive) return true;
+        const jq = window.jQuery || window.$;
+        if (jq && attachedFileInput) {
+          try {
+            const activeCount = jq(attachedFileInput).fileupload('active');
+            if (typeof activeCount === 'number' && activeCount > 0) return true;
+          } catch (_) { /* ignore */ }
+        }
+        const uploadRoot = attachedFileInput?.closest('.single-upload, .image-box, .add-work-image, .upload-button-wrapper, form') || document;
         const busyEl = [...document.querySelectorAll(
           '.upload-progress, .js-upload-progress, [role="progressbar"], .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i]'
+        ), ...uploadRoot.querySelectorAll(
+          '.progress, .progress-bar, [class*="progress" i], [class*="loading" i], [class*="spinner" i]'
         )].find((el) => {
           const st = window.getComputedStyle(el);
           const rect = el.getBoundingClientRect();
