@@ -191,11 +191,6 @@
 
     // Optional localized Redbubble fields (de, fr, es only; artwork languages like zh stay in default fields)
     const REDBUBBLE_LOCALES = ['de', 'fr', 'es'];
-    const LOCALE_LABELS = {
-      de: /\b(german|deutsch)\b/i,
-      fr: /\b(french|fran[cç]ais)\b/i,
-      es: /\b(spanish|espa[nñ]ol)\b/i,
-    };
     const localeList = [];
     if (Array.isArray(data.translations)) {
       for (const tr of data.translations) {
@@ -209,55 +204,65 @@
     }
     if (localeList.length) {
       const filledLocales = [];
-      for (const tr of localeList) {
-        const { lang } = tr;
-        let titleEl = findField([`#work_title_${lang}`, `input[name="work[title_${lang}]"]`]);
-        let descEl = findField([`#work_description_${lang}`, `textarea[name="work[description_${lang}]"]`]);
-        if (!titleEl && !descEl) {
-          const toggle = document.querySelector(
-            `[data-lang="${lang}"], [data-locale="${lang}"], input[type="checkbox"][value="${lang}"], a[href="#${lang}"]`
-          ) || [...document.querySelectorAll('button, summary, label, a, [role="tab"]')].find(
-            (el) => LOCALE_LABELS[lang].test((el.textContent || '').trim())
-          );
-          if (toggle) {
-            toggle.click();
-            await sleep(150);
-            titleEl = findField([`#work_title_${lang}`, `input[name="work[title_${lang}]"]`]);
-            descEl = findField([`#work_description_${lang}`, `textarea[name="work[description_${lang}]"]`]);
+      try {
+        for (const tr of localeList) {
+          const { lang } = tr;
+          const tabLabel = document.querySelector(`label[for="language-tab-${lang}"], [data-tab-locale="${lang}"]`);
+          const tabRadio = document.querySelector(`#language-tab-${lang}`);
+          if (!tabLabel && !tabRadio) continue;
+
+          if (tabLabel) tabLabel.click();
+          else if (tabRadio && !tabRadio.checked) tabRadio.click();
+          await sleep(100);
+
+          const translateToggle = document.querySelector(`#work_artist_translate_${lang}, input[data-translate-toggle="${lang}"]`);
+          if (translateToggle && !translateToggle.checked) {
+            const toggleLbl = document.querySelector(`label[for="work_artist_translate_${lang}"]`);
+            if (toggleLbl) toggleLbl.click();
+            else setCheckbox(translateToggle, true);
+            await sleep(120);
           }
-        }
-        let anyLocaleField = false;
-        if (tr.title && titleEl) {
-          setFieldValue(titleEl, tr.title);
-          anyLocaleField = true;
-        }
-        const trTags = Array.isArray(tr.tags)
-          ? tr.tags.map((t) => String(t || '').trim()).filter(Boolean)
-          : String(tr.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
-        if (trTags.length) {
-          const trMainTagEl = findField([`#main-tag-${lang}`]);
-          const trTagsEl = findField([`#supporting-tags-${lang}`, `#work_tag_field_${lang}`], trMainTagEl ? [trMainTagEl] : []);
-          if (trMainTagEl) {
-            await clearExistingTagPills(trMainTagEl);
-            await fillContentEditableAndEnter(trMainTagEl, trTags[0]);
+
+          let anyLocaleField = false;
+          const titleEl = document.querySelector(`#work_title_${lang}, input[name="work[title_${lang}]"]`);
+          if (tr.title && titleEl && !titleEl.disabled) {
+            setFieldValue(titleEl, tr.title);
             anyLocaleField = true;
           }
-          const trSupporting = trMainTagEl ? trTags.slice(1) : trTags;
-          if (trTagsEl && trSupporting.length) {
-            if (trTagsEl.isContentEditable || trTagsEl.getAttribute('contenteditable') === 'true') {
+
+          const trTags = Array.isArray(tr.tags)
+            ? tr.tags.map((t) => String(t || '').trim()).filter(Boolean)
+            : String(tr.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
+          if (trTags.length) {
+            const trMainTagEl = document.querySelector(`#main-tag-${lang}`);
+            const trTagsEl = document.querySelector(`#supporting-tags-${lang}`);
+            if (trMainTagEl && trMainTagEl.getAttribute('contenteditable') === 'true') {
+              await clearExistingTagPills(trMainTagEl);
+              await fillContentEditableAndEnter(trMainTagEl, trTags[0]);
+              anyLocaleField = true;
+            }
+            const trSupporting = trMainTagEl ? trTags.slice(1) : trTags;
+            if (trTagsEl && trSupporting.length && trTagsEl.getAttribute('contenteditable') === 'true') {
               await clearExistingTagPills(trTagsEl);
               await fillContentEditableAndEnter(trTagsEl, trSupporting.join(', '));
-            } else {
-              setFieldValue(trTagsEl, trSupporting.join(', '));
+              anyLocaleField = true;
             }
+          }
+
+          const descEl = document.querySelector(`#work_description_${lang}, textarea[name="work[description_${lang}]"]`);
+          if (tr.description && descEl && !descEl.disabled) {
+            setFieldValue(descEl, tr.description);
             anyLocaleField = true;
           }
+          if (anyLocaleField) filledLocales.push(lang.toUpperCase());
         }
-        if (tr.description && descEl) {
-          setFieldValue(descEl, tr.description);
-          anyLocaleField = true;
+        const enTab = document.querySelector('label[for="language-tab-en"], #language-tab-en');
+        if (enTab) {
+          enTab.click();
+          await sleep(80);
         }
-        if (anyLocaleField) filledLocales.push(lang.toUpperCase());
+      } catch (_) {
+        missing.push('Translations partial');
       }
       if (filledLocales.length) {
         filled.push(`Translations (${filledLocales.join(', ')})`);
