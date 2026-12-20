@@ -641,14 +641,25 @@
 
     if (data.autoSave) {
       const findSaveBtn = () => {
+        const isVis = (el) => {
+          if (!el || el.disabled) return false;
+          const st = window.getComputedStyle(el);
+          return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0;
+        };
+        const candidates = [...document.querySelectorAll('button, input[type="submit"], input[type="button"], a.btn, a[role="button"]')]
+          .filter((b) => {
+            if (!isVis(b)) return false;
+            const txt = (b.value || b.textContent || '').trim().toLowerCase();
+            if (!txt || txt.includes('save for later') || txt.includes('previous')) return false;
+            return /^(next design|publish all|publish|save work|save)\b/.test(txt);
+          });
+        const priority = [/^next design\b/, /^publish all\b/, /^publish\b/, /^save work\b/, /^save\b/];
+        for (const rx of priority) {
+          const match = candidates.find((b) => rx.test((b.value || b.textContent || '').trim().toLowerCase()));
+          if (match) return match;
+        }
         const pub = document.querySelector('button[name="commit"][value="publish"]');
-        if (pub && !pub.disabled) return pub;
-        return [...document.querySelectorAll('button[type="submit"], input[type="submit"], button[name="commit"]')].find((b) => {
-          if (b.disabled) return false;
-          const txt = (b.value || b.textContent || '').trim().toLowerCase();
-          if (txt.includes('save for later')) return false;
-          return /^(publish|next design|save|save work)\b/.test(txt);
-        }) || null;
+        return (pub && isVis(pub)) ? pub : null;
       };
       let saveBtn = null;
       for (let i = 0; i < 60; i++) {
@@ -660,10 +671,11 @@
         const remaining = (Number(data.autoSaveDelayMs) || 0) - (Date.now() - fillerStartMs);
         if (remaining > 0) await sleep(remaining);
         saveBtn = findSaveBtn() || saveBtn;
+        const label = (saveBtn.value || saveBtn.textContent || '').trim();
         saveBtn.click();
-        filled.push('Auto-published');
+        filled.push(`Auto-clicked: ${label || 'Publish'}`);
       } else {
-        missing.push('Publish button not ready');
+        missing.push('Next Design / Publish all button not ready');
       }
     }
 
