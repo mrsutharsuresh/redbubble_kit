@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import android.view.View
+import android.view.WindowManager
 import android.webkit.*
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -525,6 +526,7 @@ class MainActivity : AppCompatActivity() {
         queueActive = true
         queuePhase = "waiting_save"
         errorRetries = 0
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         binding.btnQueueToggle.text = "Stop Queue"
         binding.btnQueueToggle.setIconResource(R.drawable.ic_stop)
         val isAutoSave = binding.chkAutoSave.isChecked
@@ -618,6 +620,7 @@ class MainActivity : AppCompatActivity() {
     private fun stopQueue(msg: String, isError: Boolean = false) {
         queueActive = false
         queuePhase = "idle"
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         pendingQueueRunnable?.let { mainHandler.removeCallbacks(it) }
         pendingQueueRunnable = null
         saveWatchdogRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -800,6 +803,11 @@ class MainActivity : AppCompatActivity() {
         binding.txtStatus.visibility = View.VISIBLE
         binding.txtStatus.text = msg
         binding.txtStatus.setTextColor(if (isError) 0xFFB42318.toInt() else 0xFF1A7F37.toInt())
+    }
+
+    override fun onDestroy() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        super.onDestroy()
     }
 
     override fun onBackPressed() {
