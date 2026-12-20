@@ -151,6 +151,14 @@ class MainActivity : AppCompatActivity() {
                     showStatus("[${currentPlatform.label}] Image uploaded — saving in ${effectiveDelay / 1000}s…", isError = false)
                 }
             }
+
+            @JavascriptInterface
+            fun onUploadFailed(reason: String) {
+                mainHandler.post {
+                    setCountdown(0, "")
+                    showStatus("[${currentPlatform.label}] $reason", isError = true)
+                }
+            }
         }, "PodStudioBridge")
 
         binding.webView.webViewClient = object : WebViewClient() {
@@ -591,15 +599,18 @@ class MainActivity : AppCompatActivity() {
             val js = """
                 (() => {
                   const busyEl = [...document.querySelectorAll(
-                    '.upload-progress, .progress, .progress-bar, [role="progressbar"], .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i], [class*="spinner" i]'
+                    '.upload-progress, .js-upload-progress, [role="progressbar"], .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i]'
                   )].find((el) => {
                     const st = window.getComputedStyle(el);
-                    return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0;
+                    const rect = el.getBoundingClientRect();
+                    return st.display !== 'none' && st.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
                   });
                   if (busyEl) return 'busy';
-                  const formEl = document.querySelector('#add-new-work, form[action*="portfolio/images"], #bulk_uploader');
-                  const txt = (formEl ? formEl.innerText : '').toLowerCase();
-                  if (/\b\d{1,3}%\b|uploading\b|generating\s+preview|preview\s+(is\s+)?still\s+loading|processing\s+your\s+image/.test(txt)) return 'busy';
+                  const statusEls = document.querySelectorAll(
+                    '.upload-progress, .js-upload-status, .image-box, .add-work-image, .alert, .flash, [class*="upload-status" i]'
+                  );
+                  const txt = [...statusEls].map((el) => el.innerText || '').join(' ').toLowerCase();
+                  if (/\b([1-9]?\d)%\b|uploading\s*\.\.\.|uploading\s+image|generating\s+preview|preview\s+(is\s+)?still\s+loading|processing\s+your\s+image/.test(txt)) return 'busy';
                   const btn = document.querySelector('#submit-work, input[type="submit"][value*="Save work" i], button[name="commit"][value="publish"]');
                   if (btn && !btn.disabled) { btn.click(); return 'retried_click'; }
                   return 'no_btn';

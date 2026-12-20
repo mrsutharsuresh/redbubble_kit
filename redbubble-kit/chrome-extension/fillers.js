@@ -417,15 +417,18 @@
       };
       const isBusyOrGenerating = () => {
         const busyEl = [...document.querySelectorAll(
-          '.upload-progress, .progress, .progress-bar, [role="progressbar"], .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i], [class*="spinner" i]'
+          '.upload-progress, .js-upload-progress, [role="progressbar"], .uploading, [aria-busy="true"], .preview-loading, [class*="preview" i][class*="loading" i]'
         )].find((el) => {
           const st = window.getComputedStyle(el);
-          return st.display !== 'none' && st.visibility !== 'hidden' && el.getClientRects().length > 0;
+          const rect = el.getBoundingClientRect();
+          return st.display !== 'none' && st.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
         });
         if (busyEl) return true;
-        const formEl = document.querySelector('#add-new-work, form[action*="portfolio/images"]');
-        const txt = (formEl?.innerText || '').toLowerCase();
-        return /\b\d{1,3}%\b|uploading\b|generating\s+preview|preview\s+(is\s+)?still\s+loading|processing\s+your\s+image/.test(txt);
+        const statusEls = document.querySelectorAll(
+          '.upload-progress, .js-upload-status, .image-box, .add-work-image, .alert, .flash, [class*="upload-status" i]'
+        );
+        const txt = [...statusEls].map((el) => el.innerText || '').join(' ').toLowerCase();
+        return /\b([1-9]?\d)%\b|uploading\s*\.\.\.|uploading\s+image|generating\s+preview|preview\s+(is\s+)?still\s+loading|processing\s+your\s+image/.test(txt);
       };
       const waitUntilUploadFinished = async (maxPolls = 240) => {
         let idleStreak = 0;
@@ -463,6 +466,7 @@
           filled.push('Auto-saved');
         }
       } else {
+        try { window.PodStudioBridge?.onUploadFailed('Image upload or preview timed out'); } catch (_) { /* ignore */ }
         missing.push('Save skipped: image upload or preview still in progress');
       }
     }
