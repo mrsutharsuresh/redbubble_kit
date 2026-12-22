@@ -152,7 +152,7 @@ Point the agent at this folder. `AGENTS.md` and `.github/skills/redbubble-workfl
 | [.github/skills/redbubble-workflow/SKILL.md](.github/skills/redbubble-workflow/SKILL.md) | Portable Agent Skill | You / Agent |
 | [.github/prompts/](.github/prompts/) | Focused slash-command prompts | You / Agent |
 | [redbubble-kit/redbubble_kit.py](redbubble-kit/redbubble_kit.py) | CLI: `inspect`, `rework`, `prepare`, `record`, `status`, `export-csv`, `import-csv` | Script |
-| [POD_Studio (`../POD_Studio/`)](https://github.com/SutharLabs/POD_Studio.git) | Separate repo with POD Studio Chrome/Edge extension (`chrome-extension/`), Android app (`pod-studio-android/`), `sync_extension_android.py`, and CI APK build | Load unpacked / CI APK |
+| [POD_Studio (`../SutharLabs/POD_Studio/`)](https://github.com/SutharLabs/POD_Studio.git) | Separate repo with POD Studio Chrome/Edge extension (`chrome-extension/`), Android app (`pod-studio-android/`), `sync_extension_android.py`, and CI APK build | Load unpacked / CI APK |
 | [redbubble-kit/config.json](redbubble-kit/config.json) | Redbubble product groups, options, pixel minimums, QA thresholds, local screening lists | Update if Redbubble changes |
 | [redbubble-kit/listing.schema.json](redbubble-kit/listing.schema.json) | Strict JSON Schema for LLM-written `listing.json` (including `template` & `translations`) | Keep synced with `config.json` |
 | [redbubble-kit/seller-profile.json](redbubble-kit/seller-profile.json) | Your shop's collections, Copy-Settings templates, whitelist/blacklist & defaults | **Edit when shop changes** |
@@ -201,7 +201,7 @@ To prevent accidental resolution, DPI, or color-profile loss whenever a PNG need
 
 ## Keeping Chrome Extension & Android App in Sync
 
-Both the Chrome extension (`chrome-extension/`) and Android app (`pod-studio-android/`) are hosted in [`POD_Studio`](https://github.com/SutharLabs/POD_Studio.git) (`../POD_Studio/`) and share `fillers.js`, `xlsx-import.js`, and `xlsx-export.js`.
+Both the Chrome extension (`chrome-extension/`) and Android app (`pod-studio-android/`) are hosted in [`POD_Studio`](https://github.com/SutharLabs/POD_Studio.git) (`../SutharLabs/POD_Studio/`) and share `fillers.js`, `xlsx-import.js`, and `xlsx-export.js`.
 
 1. **After any change to `chrome-extension/` in `POD_Studio`:**
    - Run `python sync_extension_android.py` (or `--check` in CI/verification) inside `POD_Studio` to copy the shared JS files into `pod-studio-android/app/src/main/assets/extension/`.
