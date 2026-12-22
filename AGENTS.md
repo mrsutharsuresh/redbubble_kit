@@ -13,9 +13,7 @@ Before handing off any artwork with non-English printed text, including mixed-la
 - `ArtWorks/<artwork-slug>/` — One folder per design (default `--root` for `redbubble_kit.py`) containing source PNG/JPG file(s), either `listing.json` (preferred for AI-generated listings) or `*-redbubble-listing.md`, and generated `upload-kit/` artifacts. Passing a bare `<artwork-slug>` to `inspect`, `prepare`, or `record` automatically resolves inside `ArtWorks/`.
 - `DailyBatches/YYYY-MM-DD/` — One delivery folder with exactly 30 transparent PNGs and `redbubble-listings-YYYY-MM-DD.xlsx`. Keep in-progress files in `DailyBatches/.work/YYYY-MM-DD/`.
 - `redbubble-kit/redbubble_kit.py` — Local CLI (Python 3.10+ and Pillow).
-- `redbubble-kit/chrome-extension/` — Manifest V3 Chrome/Edge Side Panel companion (zero `redbubble.com` permissions or automation).
-- `pod-studio-android/` — Android Studio / Kotlin companion app (Android 8.0+ / Android 12 / 13+) sharing `fillers.js`, `xlsx-import.js`, and `xlsx-export.js` from `redbubble-kit/chrome-extension/`.
-- `redbubble-kit/sync_extension_android.py` — Syncs shared JS assets from `redbubble-kit/chrome-extension/` into `pod-studio-android/app/src/main/assets/extension/` (`--check` fails if out of sync).
+- `../POD_Studio/` (`https://github.com/SutharLabs/POD_Studio.git`) — Separate repository hosting the POD Studio Chrome/Edge Side Panel extension (`chrome-extension/`), Android app (`pod-studio-android/`), `sync_extension_android.py`, and CI APK build.
 - `redbubble-kit/config.json` — Redbubble product groups, options, pixel minimums, QA thresholds, and local screening wordlists.
 - `redbubble-kit/listing.schema.json` — Strict JSON Schema for `listing.json` (including optional `template` and `translations`).
 - `redbubble-kit/seller-profile.json` — Seller's existing Redbubble collections, Copy-Settings `templates`, custom screening `whitelist`/`blacklist`, staging preference, and default preferences.
@@ -30,15 +28,14 @@ python redbubble-kit\redbubble_kit.py prepare <folder> --json
 python redbubble-kit\redbubble_kit.py prepare --all --json
 python redbubble-kit\redbubble_kit.py record <folder> --work <url-or-id>
 python redbubble-kit\redbubble_kit.py export-csv
-python redbubble-kit\redbubble_kit.py import-csv <file.csv> --prepare
-python redbubble-kit\sync_extension_android.py
+python redbubble-kit\import-csv <file.csv> --prepare
 ```
 
 ## Extension & Android App Sync Rule
-- Whenever you modify `redbubble-kit/chrome-extension/` (`fillers.js`, `xlsx-import.js`, `xlsx-export.js`, platform definitions, or queue behavior), **always keep `pod-studio-android/` in sync**:
-  1. Run `python redbubble-kit\sync_extension_android.py` to update `pod-studio-android/app/src/main/assets/extension/`.
+- The Chrome extension and Android app now live in `../POD_Studio/` (`https://github.com/SutharLabs/POD_Studio.git`). Whenever you modify `chrome-extension/` there (`fillers.js`, `xlsx-import.js`, `xlsx-export.js`, platform definitions, or queue behavior), **always keep `pod-studio-android/` in sync**:
+  1. Run `python sync_extension_android.py` inside `POD_Studio` to update `pod-studio-android/app/src/main/assets/extension/`.
   2. Mirror any new platforms, UI controls, or queue rules in `pod-studio-android/app/src/main/java/com/sutharworks/podstudio/`.
-  3. Pushing changes to `main` triggers `.github/workflows/sync-and-build-apk.yml`, which re-syncs assets and builds `app-debug.apk`.
+  3. Pushing changes to `main` in `POD_Studio` triggers `.github/workflows/sync-and-build-apk.yml`, which re-syncs assets and builds `app-debug.apk`.
 
 ## Division of Labor for Individual Designs
 1. **Run `inspect --preview` / `status --json` first** instead of writing ad-hoc scripts to probe PNGs or directories (`--preview` writes a lightweight `≤1024 px` read-only thumbnail in `upload-kit/` for vision inspection only — **never** use it as a rework or upload source).
