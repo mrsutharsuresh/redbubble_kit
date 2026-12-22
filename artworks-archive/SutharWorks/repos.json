@@ -1,0 +1,18 @@
+{
+  "account": "SutharWorks",
+  "namingPattern": "SutharWorks_PodAssets_<srno>",
+  "maxArtworksPerRepo": 300,
+  "maxSizeMB": 800,
+  "repos": [
+    {
+      "srNo": 1,
+      "name": "SutharWorks_PodAssets_1",
+      "localFolder": "POD/SutharWorks_PodAssets_1",
+      "currentRemoteUrl": "https://github.com/mrsutharsuresh/pod_assets.git",
+      "plannedRemoteUrl": "https://github.com/mrsutharsuresh/SutharWorks_PodAssets_1.git",
+      "status": "active",
+      "artworkCount": 212,
+      "dateRange": "2026-12-15..2026-12-21"
+    }
+  ]
+}

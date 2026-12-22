@@ -20,8 +20,31 @@ from PIL import Image
 COUNT = 30
 SIDE = 5000
 DEFAULT_ROOT = kit.WORKSPACE_ROOT / "DailyBatches"
-CATALOG_PATH = kit.WORKSPACE_ROOT / "artworks-archive" / "visual-catalog.json"
-POD_ASSETS_CATALOG_PATH = kit.WORKSPACE_ROOT.parent / "pod_assets" / "visual-catalog.json"
+DEFAULT_ACCOUNT = "SutharWorks"
+ACCOUNTS = ("SutharWorks", "EarthlyGlamour")
+ARCHIVE_ROOT = kit.WORKSPACE_ROOT / "artworks-archive"
+CATALOG_PATH = ARCHIVE_ROOT / DEFAULT_ACCOUNT / "visual-catalog.json"
+
+
+def _find_pod_assets_root(account: str = DEFAULT_ACCOUNT) -> Path | None:
+    """Locate the active asset shard folder for an account under POD/ or sibling folders."""
+    candidates = [
+        kit.WORKSPACE_ROOT.parent / "POD" / f"{account}_PodAssets_1",
+        kit.WORKSPACE_ROOT.parent / f"{account}_PodAssets_1",
+    ]
+    if account == "SutharWorks":
+        candidates.append(kit.WORKSPACE_ROOT.parent / "pod_assets")
+    for c in candidates:
+        if c.is_dir():
+            return c
+    return None
+
+
+def catalog_path_for(account: str = DEFAULT_ACCOUNT) -> Path:
+    return ARCHIVE_ROOT / account / "visual-catalog.json"
+
+
+POD_ASSETS_CATALOG_PATH = (_find_pod_assets_root(DEFAULT_ACCOUNT) or (kit.WORKSPACE_ROOT.parent / "POD" / "SutharWorks_PodAssets_1")) / "visual-catalog.json"
 DHASH_THRESHOLD = 6
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 SUPPORTED_TRANSLATIONS = ("de", "fr", "es")
@@ -48,8 +71,11 @@ def hamming_distance(h1: str, h2: str) -> int:
     return (int(h1, 16) ^ int(h2, 16)).bit_count()
 
 
-def load_visual_catalog() -> dict:
-    for path in (CATALOG_PATH, POD_ASSETS_CATALOG_PATH):
+def load_visual_catalog(account: str = DEFAULT_ACCOUNT) -> dict:
+    cat = catalog_path_for(account)
+    pod_root = _find_pod_assets_root(account)
+    pod_cat = (pod_root / "visual-catalog.json") if pod_root else None
+    for path in [p for p in (cat, pod_cat) if p is not None]:
         if path.is_file():
             try:
                 data = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -57,20 +83,25 @@ def load_visual_catalog() -> dict:
                     return data
             except (OSError, json.JSONDecodeError):
                 pass
-    return {"version": 1, "items": []}
+    return {"account": account, "version": 1, "count": 0, "items": []}
 
 
-def _write_catalog(catalog: dict) -> None:
+def _write_catalog(catalog: dict, account: str = DEFAULT_ACCOUNT) -> None:
+    catalog["account"] = account
+    catalog["count"] = len(catalog.get("items", []))
     text = json.dumps(catalog, indent=2, ensure_ascii=False) + "\n"
-    CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CATALOG_PATH.write_text(text, encoding="utf-8")
-    if POD_ASSETS_CATALOG_PATH.parent.is_dir():
-        POD_ASSETS_CATALOG_PATH.write_text(text, encoding="utf-8")
+    cat = catalog_path_for(account)
+    cat.parent.mkdir(parents=True, exist_ok=True)
+    cat.write_text(text, encoding="utf-8")
+    pod_root = _find_pod_assets_root(account)
+    if pod_root and pod_root.is_dir():
+        (pod_root / "visual-catalog.json").write_text(text, encoding="utf-8")
 
 
-def update_visual_catalog(date_str: str, folder: Path, entries: list[dict]) -> None:
+def update_visual_catalog(date_str: str, folder: Path, entries: list[dict], account: str = DEFAULT_ACCOUNT) -> None:
     """Upsert finalized artwork visual metadata (description + sha256 + dHash) into both catalog locations."""
-    catalog = load_visual_catalog()
+    catalog = load_visual_catalog(account)
+    repo_name = f"{account}_PodAssets_1"
     existing = [item for item in catalog["items"] if item.get("date") != date_str]
     for entry in entries:
         img_path = folder / entry["image"]
@@ -86,16 +117,18 @@ def update_visual_catalog(date_str: str, folder: Path, entries: list[dict]) -> N
             "image": entry["image"],
             "sha256": kit.sha256_file(img_path),
             "dhash": compute_dhash(img_path),
+            "account": account,
+            "repo": repo_name,
         })
     catalog["items"] = existing
-    _write_catalog(catalog)
+    _write_catalog(catalog, account)
 
 
-def sync_catalog_from_batches(batches_root: Path) -> int:
+def sync_catalog_from_batches(batches_root: Path, account: str = DEFAULT_ACCOUNT) -> int:
     """Index all existing dated batches and individual folders under batches_root into visual-catalog.json."""
     items_by_key: dict[tuple[str, str], dict] = {
         (item.get("date", ""), item.get("slug", "")): item
-        for item in load_visual_catalog().get("items", [])
+        for item in load_visual_catalog(account).get("items", [])
         if item.get("date") and item.get("slug")
     }
     if not batches_root.is_dir():
@@ -170,8 +203,12 @@ def sync_catalog_from_batches(batches_root: Path) -> int:
                 "sha256": kit.sha256_file(img_path),
                 "dhash": compute_dhash(img_path),
             }
-    catalog = {"version": 1, "items": sorted(items_by_key.values(), key=lambda x: (x["date"], x["image"]))}
-    _write_catalog(catalog)
+    repo_name = f"{account}_PodAssets_1"
+    for item in items_by_key.values():
+        item.setdefault("account", account)
+        item.setdefault("repo", repo_name)
+    catalog = {"account": account, "version": 1, "items": sorted(items_by_key.values(), key=lambda x: (x["date"], x["image"]))}
+    _write_catalog(catalog, account)
     return len(catalog["items"])
 
 
@@ -546,17 +583,26 @@ def main() -> int:
     parser.add_argument("--refresh-listings", action="store_true",
                         help="Replace the workbook in an existing dated batch using the approved copy.")
     parser.add_argument("--sync-catalog", action="store_true")
+    parser.add_argument("--account", choices=ACCOUNTS, default=DEFAULT_ACCOUNT,
+                        help="POD account archive to update (SutharWorks or EarthlyGlamour).")
     parser.add_argument("--node", type=Path)
     parser.add_argument("--node-modules", type=Path)
     args = parser.parse_args()
     try:
         if args.sync_catalog:
             batches_root = args.root.resolve()
-            if not batches_root.is_dir() and (kit.WORKSPACE_ROOT.parent / "pod_assets" / "DailyBatches").is_dir():
-                batches_root = (kit.WORKSPACE_ROOT.parent / "pod_assets" / "DailyBatches").resolve()
-            count = sync_catalog_from_batches(batches_root)
-            print(json.dumps({"synced": count, "catalog": str(CATALOG_PATH),
-                              "podAssetsCatalog": str(POD_ASSETS_CATALOG_PATH)}, ensure_ascii=False))
+            if not batches_root.is_dir():
+                pod_root = _find_pod_assets_root(args.account)
+                if pod_root and (pod_root / "DailyBatches").is_dir():
+                    batches_root = (pod_root / "DailyBatches").resolve()
+            count = sync_catalog_from_batches(batches_root, account=args.account)
+            pod_root = _find_pod_assets_root(args.account)
+            print(json.dumps({
+                "account": args.account,
+                "synced": count,
+                "catalog": str(catalog_path_for(args.account)),
+                "podAssetsCatalog": str((pod_root / "visual-catalog.json") if pod_root else ""),
+            }, ensure_ascii=False))
             return 0
         require(bool(args.date), "Pass a batch date (YYYY-MM-DD) or --sync-catalog.")
         date = parse_date(args.date)
@@ -594,13 +640,13 @@ def main() -> int:
         if final.exists():
             validate_images(final, entries, workbook_name, args.date)
             validate_workbook(final / workbook_name, final, date, listings, translations)
-            update_visual_catalog(args.date, final, entries)
+            update_visual_catalog(args.date, final, entries, account=args.account)
         else:
             validate_images(staging, entries, workbook_name, args.date)
             write_workbook(args, state, final, args.date, listings, translations, staging / workbook_name)
             require(not final.exists(), f"Batch folder appeared during preparation: {final}")
             staging.rename(final)
-            update_visual_catalog(args.date, final, entries)
+            update_visual_catalog(args.date, final, entries, account=args.account)
         print(json.dumps({"date": args.date, "pngs": COUNT, "rows": COUNT, "folder": str(final),
                           "workbook": str(final / workbook_name)}, ensure_ascii=False))
         return 0

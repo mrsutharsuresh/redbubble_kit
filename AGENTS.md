@@ -13,6 +13,7 @@ Before handing off any artwork with non-English printed text, including mixed-la
 - `ArtWorks/<artwork-slug>/` — One folder per design (default `--root` for `redbubble_kit.py`) containing source PNG/JPG file(s), either `listing.json` (preferred for AI-generated listings) or `*-redbubble-listing.md`, and generated `upload-kit/` artifacts. Passing a bare `<artwork-slug>` to `inspect`, `prepare`, or `record` automatically resolves inside `ArtWorks/`.
 - `DailyBatches/YYYY-MM-DD/` — One delivery folder with exactly 30 transparent PNGs and `redbubble-listings-YYYY-MM-DD.xlsx`. Keep in-progress files in `DailyBatches/.work/YYYY-MM-DD/`.
 - `redbubble-kit/redbubble_kit.py` — Local CLI (Python 3.10+ and Pillow).
+- `artworks-archive/SutharWorks/` & `artworks-archive/EarthlyGlamour/` — Central lightweight artwork metadata & `repos.json` shard registry (`SutharWorks_PodAssets_1`, `EarthlyGlamour_PodAssets_1`, etc., kept in `POD/`).
 - `../SutharLabs/POD_Studio/` (`https://github.com/SutharLabs/POD_Studio.git`) — Separate repository hosting the POD Studio Chrome/Edge Side Panel extension (`chrome-extension/`), Android app (`pod-studio-android/`), `sync_extension_android.py`, and CI APK build.
 - `redbubble-kit/config.json` — Redbubble product groups, options, pixel minimums, QA thresholds, and local screening wordlists.
 - `redbubble-kit/listing.schema.json` — Strict JSON Schema for `listing.json` (including optional `template` and `translations`).

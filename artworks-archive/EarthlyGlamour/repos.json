@@ -1,0 +1,17 @@
+{
+  "account": "EarthlyGlamour",
+  "namingPattern": "EarthlyGlamour_PodAssets_<srno>",
+  "maxArtworksPerRepo": 300,
+  "maxSizeMB": 800,
+  "repos": [
+    {
+      "srNo": 1,
+      "name": "EarthlyGlamour_PodAssets_1",
+      "localFolder": "POD/EarthlyGlamour_PodAssets_1",
+      "currentRemoteUrl": "https://github.com/mrsutharsuresh/EarthlyGlamour_PodAssets_1.git",
+      "status": "active",
+      "artworkCount": 0,
+      "dateRange": ""
+    }
+  ]
+}
