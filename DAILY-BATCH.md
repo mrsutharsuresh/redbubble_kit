@@ -1,6 +1,6 @@
 # Daily Redbubble Artwork Batch
 
-Each completed batch contains exactly 30 original transparent PNGs and `redbubble-listings-YYYY-MM-DD.xlsx` in `DailyBatches/YYYY-MM-DD/`. All 30 images sit beside the workbook. **Listings** has one row per artwork with its date, topic, default title, description, tags and image paths. **Translations** has localized copy keyed by the exact PNG filename. Use **Load Excel** in the [side panel companion](redbubble-kit/chrome-extension/README.md) to work through the rows while publishing manually. Daily production is local and leaves `redbubble-uploads.json` untouched.
+Each completed batch contains exactly 30 original transparent PNGs and `redbubble-listings-YYYY-MM-DD.xlsx` in `DailyBatches/YYYY-MM-DD/`. All 30 images sit beside the workbook. **Listings** has one row per artwork with its date, topic, default title, description, tags and image paths. **Translations** has localized copy keyed by the exact PNG filename. Use **Load Excel** in the [side panel companion](pod-kit/chrome-extension/README.md) to work through the rows while publishing manually. Daily production is local and leaves `redbubble-uploads.json` untouched.
 
 ## Plan the dated batch
 
@@ -42,7 +42,7 @@ The example shows one entry. A complete plan has 30 entries.
 Validate the plan before generating any images.
 
 ```powershell
-python redbubble-kit/daily_batch.py $batchDate --check-plan
+python pod-kit/daily_batch.py $batchDate --check-plan
 ```
 
 ## Generate and review
@@ -54,7 +54,7 @@ python redbubble-kit/daily_batch.py $batchDate --check-plan
    ```powershell
    $imageName = '01-mushroom-lantern-reading-nook.png'
    New-Item -ItemType Directory -Force -Path "$batchWork/qa" | Out-Null
-   python redbubble-kit/redbubble_kit.py rework "$batchWork/sources/$imageName" --clean --center --margin 7 --size 5000x5000 --dpi 300 --out "$batchWork/qa/$imageName" --json
+   python pod-kit/redbubble_kit.py rework "$batchWork/sources/$imageName" --clean --center --margin 7 --size 5000x5000 --dpi 300 --out "$batchWork/qa/$imageName" --json
    ```
 
    Record the native size and the export size when reporting quality. The `5000×5000` print canvas can include resampled artwork. Check the rework result for `artworkResampled` and describe any enlargement as resampling.
@@ -86,7 +86,7 @@ This is an example record from `listing-localizations.json`.
 The workbook adds artwork-language copy to the English default fields. Keep the combined description at 250 characters or fewer, and plan for up to 15 total tags with each tag at most 50 characters. The first tag stays the main tag. Translate the meaning and search terms with natural wording in each language. Keep the same artwork facts and evergreen wording in every translation. [Redbubble upload guidance](https://help.redbubble.com/hc/en-us/articles/202982515-Uploading-Work) · [Redbubble tag guidance](https://help.redbubble.com/hc/en-us/articles/360047166432-How-do-I-tag-my-designs)
 
 ```powershell
-python redbubble-kit/daily_batch.py $batchDate --check-localizations
+python pod-kit/daily_batch.py $batchDate --check-localizations
 ```
 
 Apply **Listings** as the default copy. Use the DE, FR, and ES entries from **Translations** for the corresponding optional language sections in the Redbubble editor. Use their translated title where available. Other artwork languages are included in the default fields, with their own copy available in the workbook and side panel. See [Redbubble language and traffic research](docs/redbubble-language-traffic.md) when choosing local search vocabulary or a market to test.
@@ -96,19 +96,19 @@ Apply **Listings** as the default copy. Use the DE, FR, and ES entries from **Tr
 Before finalizing, confirm that each staged PNG with non-English printed text has an independent pass for that exact export. Report the filenames of any artwork still pending review.
 
 ```powershell
-python redbubble-kit/daily_batch.py $batchDate # Verify an already completed date
+python pod-kit/daily_batch.py $batchDate # Verify an already completed date
 ```
 
 The finalizer validates the accepted images, builds the workbook, and promotes the complete dated folder. Workbook creation uses the bundled Node runtime and `@oai/artifact-tool`. For a new workbook, call `load_workspace_dependencies` and pass the Node executable and `node_modules` directory it returns.
 
 ```powershell
-python redbubble-kit/daily_batch.py $batchDate --node $bundledNode --node-modules $bundledNodeModules
+python pod-kit/daily_batch.py $batchDate --node $bundledNode --node-modules $bundledNodeModules
 ```
 
 To rebuild an already delivered workbook after a listing edit, update the companion file and use `--refresh-listings` with the same Node arguments. The command validates and replaces the workbook in its dated folder.
 
 ```powershell
-python redbubble-kit/daily_batch.py $batchDate --refresh-listings --node $bundledNode --node-modules $bundledNodeModules
+python pod-kit/daily_batch.py $batchDate --refresh-listings --node $bundledNode --node-modules $bundledNodeModules
 ```
 
 Report the verified PNG and listing counts, language coverage, dated folder, and workbook path. If a generation tool, quota, or workbook error interrupts the run, report the accepted count out of 30 and the error. Resume the same date from its work area until all 30 designs and the workbook pass. Start each batch manually when you want a new set. The agent session needs ImageGen, the bundled workbook runtime, and this Windows workspace.

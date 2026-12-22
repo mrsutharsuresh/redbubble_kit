@@ -5,7 +5,7 @@ description: Use when assisting with Redbubble artwork folders in this workspace
 
 # Redbubble Local-Prep Workflow Skill
 
-Use this skill for every Redbubble design-to-upload task in this workspace. Deterministic checks, stray-pixel cleanup, previews, upload sheets, and ledger tracking belong to `redbubble-kit\redbubble_kit.py`; reserve LLM reasoning for creative, visual, SEO, IP/policy, and QA-interpretation steps.
+Use this skill for every Redbubble design-to-upload task in this workspace. Deterministic checks, stray-pixel cleanup, previews, upload sheets, and ledger tracking belong to `pod-kit\redbubble_kit.py`; reserve LLM reasoning for creative, visual, SEO, IP/policy, and QA-interpretation steps.
 
 ## Hard Policy Rule
 Redbubble's Community and Content Guidelines prohibit uploading, listing, or managing works using bots, scrapers, scripts, or other automated means (violating accounts are permanently disabled).
@@ -16,33 +16,33 @@ Redbubble's Community and Content Guidelines prohibit uploading, listing, or man
 
 ```powershell
 # 1. Whole-workspace queue + tag/collection stats
-python redbubble-kit\redbubble_kit.py status --json --stats
+python pod-kit\redbubble_kit.py status --json --stats
 
 # 2. Fast read-only folder probe (+ optional <=1024px read-only vision preview in upload-kit/)
-python redbubble-kit\redbubble_kit.py inspect "<folder>" --preview
+python pod-kit\redbubble_kit.py inspect "<folder>" --preview
 
 # 2b. Lossless full-resolution PNG rework (clean, center, margin, size, >=300 DPI, preserves color chunks)
-python redbubble-kit\redbubble_kit.py rework "<source.png>" --clean --center --margin 9 --dpi 300 --json
+python pod-kit\redbubble_kit.py rework "<source.png>" --clean --center --margin 9 --dpi 300 --json
 
 # 3. Validate listing, screen copy, match Copy-Settings template, clean alpha specks, build upload-sheet.html
-python redbubble-kit\redbubble_kit.py prepare "<folder>" --json
-python redbubble-kit\redbubble_kit.py prepare --all --json
+python pod-kit\redbubble_kit.py prepare "<folder>" --json
+python pod-kit\redbubble_kit.py prepare --all --json
 
 # 4. Record a manually published work URL or numeric ID
-python redbubble-kit\redbubble_kit.py record "<folder>" --work "<url-or-id>"
+python pod-kit\redbubble_kit.py record "<folder>" --work "<url-or-id>"
 
 # 5. Spreadsheet batch export / import
-python redbubble-kit\redbubble_kit.py export-csv
-python redbubble-kit\redbubble_kit.py import-csv "<file.csv>" --prepare
+python pod-kit\redbubble_kit.py export-csv
+python pod-kit\redbubble_kit.py import-csv "<file.csv>" --prepare
 ```
 
 Exit codes for `prepare`: `0` = ready, `1` = sheet has errors to fix, `2` = missing folder or listing.
 
 ## Files That Govern Decisions
-- `redbubble-kit/listing.schema.json` — Strict JSON Schema for `listing.json` (22 exact product group names, 69 exact `defaultProduct` options, 5 `media` options, plus optional `template` and `translations` for `de`/`fr`/`es`).
-- `redbubble-kit/seller-profile.json` — User's existing Redbubble collections, Copy-Settings `templates`, custom `screening` (`whitelist`/`blacklist`), `staging` preference, and default settings (`defaultProduct`, `media`, `visibility`, `matureContent`, `preferredGroups`).
-- `redbubble-kit/config.json` — Pixel minimums, sticker size cutoffs, image QA thresholds, and local trademark/claim/spam/mature screening lists.
-- `redbubble-kit/chrome-extension/` — Manifest V3 Chrome/Edge Side Panel companion (zero `redbubble.com` permissions or automation).
+- `pod-kit/listing.schema.json` — Strict JSON Schema for `listing.json` (22 exact product group names, 69 exact `defaultProduct` options, 5 `media` options, plus optional `template` and `translations` for `de`/`fr`/`es`).
+- `pod-kit/seller-profile.json` — User's existing Redbubble collections, Copy-Settings `templates`, custom `screening` (`whitelist`/`blacklist`), `staging` preference, and default settings (`defaultProduct`, `media`, `visibility`, `matureContent`, `preferredGroups`).
+- `pod-kit/config.json` — Pixel minimums, sticker size cutoffs, image QA thresholds, and local trademark/claim/spam/mature screening lists.
+- `pod-kit/chrome-extension/` — Manifest V3 Chrome/Edge Side Panel companion (zero `redbubble.com` permissions or automation).
 - `redbubble-uploads.json` — Published work ledger (blocks duplicate uploads by folder path or source PNG SHA-256 and tracks the 30-works/day limit).
 
 ## Standard Procedures
@@ -51,7 +51,7 @@ Exit codes for `prepare`: `0` = ready, `1` = sheet has errors to fix, `2` = miss
 1. Run `inspect "<folder>" --preview` first. Never guess pixel sizes or eligible products.
 2. View the generated `aiPreview` image(s) to describe the visual content accurately and check contrast on dark vs. light backgrounds.
 3. If `listingSource` already exists (`*-redbubble-listing.md` or `listing.json`), do not overwrite unless the user explicitly asks to replace or improve it; run `prepare` directly.
-4. Write `ArtWorks/<slug>/listing.json` matching `redbubble-kit/listing.schema.json` (with `"$schema": "../../redbubble-kit/listing.schema.json"`):
+4. Write `ArtWorks/<slug>/listing.json` matching `pod-kit/listing.schema.json` (with `"$schema": "../../pod-kit/listing.schema.json"`):
    - `title`: 4–8 descriptive words; no trademarks, brands, franchises, celebrities, misleading print-material claims (`glitter`, `foil`, `metallic`, etc.), or keyword stuffing.
    - `description`: 1–3 plain sentences (aim for ≤250 characters).
    - `tags`: 10–15 unique lowercase search phrases, ≤50 chars each, no product/promo filler (`sticker`, `t-shirt`, `gift`, etc.); main search phrase first.
@@ -70,7 +70,7 @@ Exit codes for `prepare`: `0` = ready, `1` = sheet has errors to fix, `2` = miss
 - **`[Screen MEDIUM]` (`material-claim`) / `[Screen LOW]` (`product-spam`)**: Remove misleading material claims (`glitter`, `foil`, `metallic`) or product-word tag spam (`sticker`, `t-shirt`, `gift`). For genuine safe false positives, add the term to `screening.whitelist` in `seller-profile.json`.
 - **Description > 250 characters**: Trim to 1–3 concise sentences per Redbubble's Uploading Work guide.
 - **Resolution loss / dropped after rework (`ERROR`)**: The source PNG shrank below dimensions declared in its filename (`*-5000x5000.png`) or below the prior `qa-report.json`, or `listing.json` points at a downscaled `upload-kit/*preview*.png`. Restore the original full-resolution PNG and use `redbubble_kit.py rework` (never edit previews or re-prompt ImageGen for layout fixes).
-- **Off-center (`>3%`) / Tight edge margins (`<1%`)**: Explain that Redbubble's Center buttons center the canvas, not the subject; fix losslessly at 1:1 native pixel resolution using `python redbubble-kit\redbubble_kit.py rework "<original.png>" --clean --center --margin 9 --dpi 300`.
+- **Off-center (`>3%`) / Tight edge margins (`<1%`)**: Explain that Redbubble's Center buttons center the canvas, not the subject; fix losslessly at 1:1 native pixel resolution using `python pod-kit\redbubble_kit.py rework "<original.png>" --clean --center --margin 9 --dpi 300`.
 - **Sticker outline has >1 piece**: Floating elements create detached sticker pieces; advise connecting with a shared keyline or checking Redbubble's cut preview.
 - **Semi-transparent art (`>10%`)**: May print washed-out on garments; advise checking dark-product preview or flattening interior alpha.
 - **Below pixel minimum**: Either disable that product (`status: "off"`) in `listing.json` or provide a higher-resolution PNG.

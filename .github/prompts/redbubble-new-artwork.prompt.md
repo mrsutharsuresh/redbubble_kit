@@ -5,7 +5,7 @@ agent: agent
 ---
 Turn the user's artwork idea into a clean, print-ready Redbubble design brief and ImageGen prompt, then scaffold the folder.
 
-1. Read [seller-profile.json](../../redbubble-kit/seller-profile.json) to check existing collections and default product preferences. Follow the [demand research workflow](../../WORKFLOW.md#research-demand-before-choosing-concepts) before choosing a concept.
+1. Read [seller-profile.json](../../pod-kit/seller-profile.json) to check existing collections and default product preferences. Follow the [demand research workflow](../../WORKFLOW.md#research-demand-before-choosing-concepts) before choosing a concept.
 2. Check the concept for duplicates and IP/trademark/guideline safety:
    - Check `redbubble-uploads.json`, `ArtWorks/`, and prior `DailyBatches/` (including `../pod_assets/DailyBatches/`) to avoid duplicating already created works.
    - Keep both the visual artwork and any text rendered inside the PNG free of copyrighted characters, logos, brands, celebrities, song/movie quotes, and trademarked slogans (check non-generic phrases on `tmsearch.uspto.gov`).

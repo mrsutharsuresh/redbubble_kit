@@ -3,7 +3,7 @@
 This workspace splits Redbubble publishing into **three clear lanes** so you get fast help from LLMs/agents without risking your Redbubble account or wasting tokens on repetitive file work:
 
 1. **LLMs / Agents** handle creative and judgment work: ideation, ImageGen prompts, titles/descriptions/tags, IP/policy checks, product selection, and interpreting QA warnings.
-2. **Python scripts (`redbubble-kit/redbubble_kit.py`)** handle everything deterministic: reading image sizes, cleaning stray transparent pixels, checking Redbubble minimums & sticker sizes, checking duplicates and the 30/day cap, building the HTML upload sheet, and updating the ledger.
+2. **Python scripts (`pod-kit/redbubble_kit.py`)** handle everything deterministic: reading image sizes, cleaning stray transparent pixels, checking Redbubble minimums & sticker sizes, checking duplicates and the 30/day cap, building the HTML upload sheet, and updating the ledger.
 3. **You** do the clicks inside Redbubble's uploader using the prepared `upload-kit/upload-sheet.html`.
 
 > **Hard Policy Boundary:** Redbubble's [Community and Content Guidelines](https://help.redbubble.com/hc/en-us/articles/202270929-Community-and-Content-Guidelines) prohibit uploading, listing, or managing works using bots, scripts, or other automated means (violation can permanently disable the account). **No script, prompt, or agent in this workspace ever opens Redbubble, signs in, fills the uploader, or publishes a work.**
@@ -12,7 +12,7 @@ This workspace splits Redbubble publishing into **three clear lanes** so you get
 
 ## Daily Artwork Batches
 
-Use [the daily batch guide](DAILY-BATCH.md) to produce 30 original transparent PNGs and one Excel listing workbook in `DailyBatches/YYYY-MM-DD/`. Open the workbook via **Load Excel** in the [Chrome or Edge side panel](redbubble-kit/chrome-extension/README.md) to copy listing details, move through the queue, and mark listings uploaded after publishing them manually. Daily production is local and leaves `redbubble-uploads.json` untouched.
+Use [the daily batch guide](DAILY-BATCH.md) to produce 30 original transparent PNGs and one Excel listing workbook in `DailyBatches/YYYY-MM-DD/`. Open the workbook via **Load Excel** in the [Chrome or Edge side panel](pod-kit/chrome-extension/README.md) to copy listing details, move through the queue, and mark listings uploaded after publishing them manually. Daily production is local and leaves `redbubble-uploads.json` untouched.
 
 ## Independent Review of Non-English Artwork Text
 
@@ -45,7 +45,7 @@ Use public research pages, official exports or authorized access under each prov
 2. **Avoid duplicates across already created works (DAM Visual Catalog Index):**
    - Instead of scanning the entire image repository every time, maintain the lightweight central index `artworks-archive/visual-catalog.json` (mirrored to `../pod_assets/visual-catalog.json`, modeled on Digital Asset Management / IPTC workflows).
    - For every created work, record a structured **`visualDescription`** following the formula: `[Subject] + [Action/Pose] + [Style/Medium] + [Color Palette] + [Composition/Silhouette] + [In-Design Text]`, alongside `sha256` (exact file match) and a 64-bit perceptual **`dHash`** (catches near-duplicates via Hamming distance ≤ 6 even if resized or re-saved).
-   - Before generating new artwork or finalizing a batch, check `artworks-archive/visual-catalog.json`, `redbubble-uploads.json`, `ArtWorks/*/listing.json`, and prior `DailyBatches/`. `daily_batch.py` updates both catalog copies automatically on batch finalization (or run `python redbubble-kit\daily_batch.py --sync-catalog`).
+   - Before generating new artwork or finalizing a batch, check `artworks-archive/visual-catalog.json`, `redbubble-uploads.json`, `ArtWorks/*/listing.json`, and prior `DailyBatches/`. `daily_batch.py` updates both catalog copies automatically on batch finalization (or run `python pod-kit\daily_batch.py --sync-catalog`).
 3. **POD Fan Art Programs (live-validated partner IPs only):**
    - Designs based on movies, TV shows, games, comics, or studios are **prohibited by default** unless you **validate live before starting the run** that the IP is currently active in the target POD's official Fan Art Program (e.g., [Redbubble Current Brand Partnerships](https://help.redbubble.com/hc/en-us/articles/360000938143-Fan-Art) or TeePublic's Fan Art Program).
    - **Platform exclusivity:** Redbubble Fan Art licenses cover **Redbubble only**; TeePublic Fan Art licenses cover **TeePublic only**. Amazon Merch on Demand (invite-only *Merch Collabs*), Society6, Threadless, Zazzle, and Printful/Printify do **not** allow open fan art uploads—never cross-post licensed fan art to other PODs or external stores.
@@ -74,9 +74,9 @@ Use public research pages, official exports or authorized access under each prov
 | --- | --- | --- | --- |
 | 1. Concept & ImageGen prompt | LLM / Agent | `/redbubble-new-artwork` | `ArtWorks/<slug>/` folder + IP-safe ImageGen prompt (`brief.md`) |
 | 2. Listing & SEO metadata | LLM / Agent (or CSV) | `/redbubble-listing` or `redbubble_kit.py import-csv` | `ArtWorks/<slug>/listing.json` (with optional `template` & `translations`) + runs `prepare` |
-| 3. Deterministic prep, screening & QA | Python script | `python redbubble-kit\redbubble_kit.py prepare <folder> --open` | `upload-kit/upload-sheet.html`, `*-clean.png`, `qa-report.json` (with local TM/claim screening + Copy-Settings template match) |
+| 3. Deterministic prep, screening & QA | Python script | `python pod-kit\redbubble_kit.py prepare <folder> --open` | `upload-kit/upload-sheet.html`, `*-clean.png`, `qa-report.json` (with local TM/claim screening + Copy-Settings template match) |
 | 3b. QA & policy audit (optional) | LLM / Agent | `/redbubble-review-qa` | Fixes listing errors/screening hits & flags IP/mature risks |
-| 4. Fast manual upload | You | Open `upload-kit/upload-sheet.html` **or** the Chrome Side Panel Companion ([chrome-extension/](redbubble-kit/chrome-extension/)) | Published Redbubble work URL (uses Redbubble's native **Copy settings** template to cut clicks ~80%) |
+| 4. Fast manual upload | You | Open `upload-kit/upload-sheet.html` **or** the Chrome Side Panel Companion ([chrome-extension/](pod-kit/chrome-extension/)) | Published Redbubble work URL (uses Redbubble's native **Copy settings** template to cut clicks ~80%) |
 | 5. Record & catalog export | Python / Agent | `/redbubble-record`, `redbubble_kit.py record`, `export-csv` | Updated `redbubble-uploads.json` & optional `redbubble-catalog.csv` |
 | Anytime: Batch triage & stats | LLM / Agent | `/redbubble-batch` or `status --stats` | Queue of missing listings, prepared sheets, tag stats & daily quota |
 
@@ -84,9 +84,9 @@ Use public research pages, official exports or authorized access under each prov
 
 ## Faster Compliant Uploading (Borrowed from Top POD Workflows)
 
-1. **Redbubble's official "Copy settings" templates:** Save 1–3 master works in [redbubble-kit/seller-profile.json](redbubble-kit/seller-profile.json) under `templates` (pre-seeded with your published work `#186755451`). `prepare` auto-matches the closest template to your listing's product groups, shows the exact diff, and puts a 1-click **Copy template on Redbubble** link in Step 1.
+1. **Redbubble's official "Copy settings" templates:** Save 1–3 master works in [pod-kit/seller-profile.json](pod-kit/seller-profile.json) under `templates` (pre-seeded with your published work `#186755451`). `prepare` auto-matches the closest template to your listing's product groups, shows the exact diff, and puts a 1-click **Copy template on Redbubble** link in Step 1.
 2. **Local trademark & copy pre-screening + USPTO chips:** Every `prepare` run screens Title, Description, Tags, and Translations against major protected brands, misleading print-material claims (`glitter`, `foil`, `metallic`, etc.), product-word tag spam, mature hints, and your custom `whitelist`/`blacklist` in `seller-profile.json`, and provides 1-click Copy chips + a direct link to `tmsearch.uspto.gov` for your title and top 4 anchor tags.
-3. **Chrome / Edge Side Panel Companion ([redbubble-kit/chrome-extension/](redbubble-kit/chrome-extension/)):** Dock your prepared upload queue, previews, copy buttons, clicked-tag tracker, template links, USPTO chips, and checklists right beside your browser tab — with **zero `redbubble.com` permissions or DOM automation**.
+3. **Chrome / Edge Side Panel Companion ([pod-kit/chrome-extension/](pod-kit/chrome-extension/)):** Dock your prepared upload queue, previews, copy buttons, clicked-tag tracker, template links, USPTO chips, and checklists right beside your browser tab — with **zero `redbubble.com` permissions or DOM automation**.
 4. **Private-mode staging:** Because Redbubble has no Drafts feature, you can publish as `Only You (private)` first to inspect live mockups, then switch to public.
 5. **Spreadsheet batching (`export-csv` / `import-csv`) & optional DE/FR/ES translations:** Export your catalog to Excel/CSV, bulk-create `listing.json` files from a spreadsheet, or include optional `translations` (`de`, `fr`, `es`) in `listing.json`.
 
@@ -126,17 +126,17 @@ Point the agent at this folder. `AGENTS.md` and `.github/skills/redbubble-workfl
 ### With web chat LLMs (ChatGPT, Claude.ai, Gemini)
 1. Run `inspect --preview` locally to get a compact JSON summary plus a lightweight `≤1024 px` PNG (`upload-kit/ai-preview-*.png`) instead of uploading a 40 MB original:
    ```powershell
-   python redbubble-kit\redbubble_kit.py inspect .\ArtWorks\my-new-design --preview
+   python pod-kit\redbubble_kit.py inspect .\ArtWorks\my-new-design --preview
    ```
-2. Upload the generated `upload-kit\ai-preview-*.png` to the web chat along with the `inspect` JSON and [redbubble-kit/listing.schema.json](redbubble-kit/listing.schema.json), and paste:
+2. Upload the generated `upload-kit\ai-preview-*.png` to the web chat along with the `inspect` JSON and [pod-kit/listing.schema.json](pod-kit/listing.schema.json), and paste:
    > Write a valid `listing.json` for this Redbubble artwork conforming strictly to the attached JSON schema. Use only the image filenames and eligible product groups shown in the `inspect` JSON, pick a matching collection from `sellerProfile.collections` (or omit `collection`), optionally pick a matching `template` from `sellerProfile.templates`, keep the title 4–8 words, write 1–3 plain sentences for description (≤250 chars), and provide 10–15 lowercase unique tags (main search phrase first, ≤50 chars each, no trademarks, brands, celebrities, misleading print-material claims like glitter/foil/metallic, or product-word tag spam like sticker/t-shirt/gift). Return only valid JSON.
 3. Save the returned JSON as `ArtWorks\my-new-design\listing.json` and run:
    ```powershell
-   python redbubble-kit\redbubble_kit.py prepare .\ArtWorks\my-new-design --open
+   python pod-kit\redbubble_kit.py prepare .\ArtWorks\my-new-design --open
    ```
 4. Complete the [independent text review](#independent-review-of-non-english-artwork-text) for any final PNG with non-English lettering. Upload by hand from `ArtWorks\my-new-design\upload-kit\upload-sheet.html`, then run:
    ```powershell
-   python redbubble-kit\redbubble_kit.py record .\ArtWorks\my-new-design --work <published-url>
+   python pod-kit\redbubble_kit.py record .\ArtWorks\my-new-design --work <published-url>
    ```
 
 ---
@@ -151,18 +151,18 @@ Point the agent at this folder. `AGENTS.md` and `.github/skills/redbubble-workfl
 | [.github/agents/redbubble-assistant.agent.md](.github/agents/redbubble-assistant.agent.md) | Custom VS Code Copilot agent | You / Agent |
 | [.github/skills/redbubble-workflow/SKILL.md](.github/skills/redbubble-workflow/SKILL.md) | Portable Agent Skill | You / Agent |
 | [.github/prompts/](.github/prompts/) | Focused slash-command prompts | You / Agent |
-| [redbubble-kit/redbubble_kit.py](redbubble-kit/redbubble_kit.py) | CLI: `inspect`, `rework`, `prepare`, `record`, `status`, `export-csv`, `import-csv` | Script |
+| [pod-kit/redbubble_kit.py](pod-kit/redbubble_kit.py) | CLI: `inspect`, `rework`, `prepare`, `record`, `status`, `export-csv`, `import-csv` | Script |
 | [POD_Studio (`../SutharLabs/POD_Studio/`)](https://github.com/SutharLabs/POD_Studio.git) | Separate repo with POD Studio Chrome/Edge extension (`chrome-extension/`), Android app (`pod-studio-android/`), `sync_extension_android.py`, and CI APK build | Load unpacked / CI APK |
-| [redbubble-kit/config.json](redbubble-kit/config.json) | Redbubble product groups, options, pixel minimums, QA thresholds, local screening lists | Update if Redbubble changes |
-| [redbubble-kit/listing.schema.json](redbubble-kit/listing.schema.json) | Strict JSON Schema for LLM-written `listing.json` (including `template` & `translations`) | Keep synced with `config.json` |
-| [redbubble-kit/seller-profile.json](redbubble-kit/seller-profile.json) | Your shop's collections, Copy-Settings templates, whitelist/blacklist & defaults | **Edit when shop changes** |
+| [pod-kit/config.json](pod-kit/config.json) | Redbubble product groups, options, pixel minimums, QA thresholds, local screening lists | Update if Redbubble changes |
+| [pod-kit/listing.schema.json](pod-kit/listing.schema.json) | Strict JSON Schema for LLM-written `listing.json` (including `template` & `translations`) | Keep synced with `config.json` |
+| [pod-kit/seller-profile.json](pod-kit/seller-profile.json) | Your shop's collections, Copy-Settings templates, whitelist/blacklist & defaults | **Edit when shop changes** |
 | [redbubble-uploads.json](redbubble-uploads.json) | Published-work ledger (duplicate & daily-limit guard) | `redbubble_kit.py record` |
 
 ---
 
 ## Keeping Your Seller Profile Updated
 
-Edit [redbubble-kit/seller-profile.json](redbubble-kit/seller-profile.json) whenever you add or rename a Redbubble collection, create a new master Copy-Settings `template`, add custom `screening.whitelist`/`blacklist` words, or change your default preferences. Both LLMs (via `inspect`) and `prepare` read it automatically.
+Edit [pod-kit/seller-profile.json](pod-kit/seller-profile.json) whenever you add or rename a Redbubble collection, create a new master Copy-Settings `template`, add custom `screening.whitelist`/`blacklist` words, or change your default preferences. Both LLMs (via `inspect`) and `prepare` read it automatically.
 
 ## Resolution-Preserving PNG Rework
 
@@ -172,7 +172,7 @@ To prevent accidental resolution, DPI, or color-profile loss whenever a PNG need
 2. **Use `redbubble_kit.py rework` (not ImageGen) for geometry, margin, speck, or DPI fixes:**
    ```powershell
    # Clean outer specks, center symmetrically, guarantee >=9% transparent margin at 1:1 native pixels, stamp 300 DPI
-   python redbubble-kit\redbubble_kit.py rework .\ArtWorks\my-design\my-design-5000x5000.png --clean --center --margin 9 --dpi 300
+   python pod-kit\redbubble_kit.py rework .\ArtWorks\my-design\my-design-5000x5000.png --clean --center --margin 9 --dpi 300
    ```
    - Preserves `sRGB`, `gAMA`, `cHRM`, `iCCP`, `eXIf`, and PNG text chunks verbatim and keeps DPI at `≥300 DPI` (never downgrading higher DPI).
    - Never downscales canvas or artwork pixels unless you explicitly pass `--allow-downscale` (e.g., for an intentional `1500x1500` Small/Medium sticker export).

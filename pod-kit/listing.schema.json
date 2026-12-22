@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "redbubble-kit/listing.schema.json",
+  "$id": "pod-kit/listing.schema.json",
   "title": "Redbubble listing for redbubble_kit.py",
-  "description": "Write this as listing.json in an artwork folder that has no *-redbubble-listing.md. Option lists mirror redbubble-kit/config.json.",
+  "description": "Write this as listing.json in an artwork folder that has no *-redbubble-listing.md. Option lists mirror pod-kit/config.json.",
   "type": "object",
   "additionalProperties": false,
   "required": [

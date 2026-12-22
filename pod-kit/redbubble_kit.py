@@ -51,7 +51,7 @@ MAX_FILE_BYTES = 300 * 1024 * 1024
 MAX_SIDE_PX = 13500
 GENERATED_PATTERNS = ("preview-*.png", "ai-preview-*.png", "cut-*.png", "*-clean.png",
                       "listing.resolved.json", "qa-report.json", "upload-sheet.html")
-SKIP_DIRS = {"redbubble-kit", OUT_DIRNAME}
+SKIP_DIRS = {"pod-kit", OUT_DIRNAME}
 
 Image.MAX_IMAGE_PIXELS = MAX_SIDE_PX * MAX_SIDE_PX + 1
 
@@ -439,7 +439,7 @@ def load_json_listing(path: Path, folder: Path, cfg: dict, report: Report) -> di
         group = canonical(raw.get("group", ""), group_names)
         if group not in group_names:
             report.error(f"products[{i}].group '{raw.get('group')}' isn't a Redbubble product group "
-                         f"(see redbubble-kit/listing.schema.json).")
+                         f"(see pod-kit/listing.schema.json).")
             group = None
         status = str(raw.get("status", "on")).lower()
         if status not in ("on", "optional", "off"):
@@ -2308,7 +2308,7 @@ def cmd_import_csv(args) -> int:
             try:
                 schema_ref = os.path.relpath(KIT_DIR / "listing.schema.json", folder).replace("\\", "/")
             except ValueError:
-                schema_ref = "../redbubble-kit/listing.schema.json"
+                schema_ref = "../pod-kit/listing.schema.json"
 
             doc: dict = {
                 "$schema": schema_ref,

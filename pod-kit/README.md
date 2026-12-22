@@ -24,27 +24,27 @@ Run these from the workspace root (`C:\Suresh\Software\Labs_Apks\Redbubble`). Yo
 
 ```powershell
 # Inspect a folder's images, eligible products, ledger hits, templates, and seller profile (add --preview for <=1024px AI copy)
-python redbubble-kit\redbubble_kit.py inspect .\ArtWorks\christmas-bookshop-snow-globe --preview
+python pod-kit\redbubble_kit.py inspect .\ArtWorks\christmas-bookshop-snow-globe --preview
 
 # Lossless full-resolution PNG rework (clean specks, center, add >=9% transparent margin at 1:1 pixels, stamp 300 DPI)
-python redbubble-kit\redbubble_kit.py rework .\ArtWorks\my-design\my-design-5000x5000.png --clean --center --margin 9 --dpi 300
+python pod-kit\redbubble_kit.py rework .\ArtWorks\my-design\my-design-5000x5000.png --clean --center --margin 9 --dpi 300
 
 # Prepare one folder and open its sheet (add --json for machine-readable output; bare slug also resolves under ArtWorks\)
-python redbubble-kit\redbubble_kit.py prepare .\ArtWorks\christmas-bookshop-snow-globe --open
+python pod-kit\redbubble_kit.py prepare .\ArtWorks\christmas-bookshop-snow-globe --open
 
 # Prepare every folder under ArtWorks\ that has a listing and isn't recorded yet
-python redbubble-kit\redbubble_kit.py prepare --all
+python pod-kit\redbubble_kit.py prepare --all
 
 # After "Design published", record the work (URL or number)
-python redbubble-kit\redbubble_kit.py record .\ArtWorks\christmas-bookshop-snow-globe --work https://www.redbubble.com/shop/ap/123456789
+python pod-kit\redbubble_kit.py record .\ArtWorks\christmas-bookshop-snow-globe --work https://www.redbubble.com/shop/ap/123456789
 
 # See recorded works, today's count, folders waiting to upload, missing listings, and tag/collection stats
-python redbubble-kit\redbubble_kit.py status --stats
-python redbubble-kit\redbubble_kit.py status --json
+python pod-kit\redbubble_kit.py status --stats
+python pod-kit\redbubble_kit.py status --json
 
 # Export the ArtWorks\ catalog to Excel-friendly CSV, or bulk-import listing.json files into ArtWorks\ from CSV
-python redbubble-kit\redbubble_kit.py export-csv
-python redbubble-kit\redbubble_kit.py import-csv .\batch.csv --prepare
+python pod-kit\redbubble_kit.py export-csv
+python pod-kit\redbubble_kit.py import-csv .\batch.csv --prepare
 ```
 
 `prepare` returns exit code 0 when automated preparation succeeds, 1 when the sheet lists errors, and 2 when it can't find a listing. Artwork with non-English text also requires the [independent lettering review](../WORKFLOW.md#independent-review-of-non-english-artwork-text) before upload.
@@ -91,5 +91,5 @@ For centering, padding/margin fixes, canvas upscaling, or intentional smaller st
 Run the tests with:
 
 ```powershell
-python -m unittest discover -s redbubble-kit -p "test_*.py"
+python -m unittest discover -s pod-kit -p "test_*.py"
 ```
