@@ -54,15 +54,17 @@ Exit codes for `prepare`: `0` = ready, `1` = sheet has errors to fix, `2` = miss
 4. Write `ArtWorks/<slug>/listing.json` matching `pod-kit/listing.schema.json` (with `"$schema": "../../pod-kit/listing.schema.json"`):
    - `title`: 4–8 descriptive words; no trademarks, brands, franchises, celebrities, misleading print-material claims (`glitter`, `foil`, `metallic`, etc.), or keyword stuffing.
    - `description`: 1–3 plain sentences (aim for ≤250 characters).
-   - `tags`: 10–15 unique lowercase search phrases, ≤50 chars each, no product/promo filler (`sticker`, `t-shirt`, `gift`, etc.); main search phrase first.
+   - Use 10–15 unique lowercase `tags` of up to 50 characters each. Exclude product and promo filler such as `sticker`, `t-shirt`, and `gift`. Put the main search phrase first and mix short-tail and long-tail phrases in every tag set. [Redbubble tag guidance](../../../WORKFLOW.md#write-redbubble-tags)
    - `mainImage`: highest-res general merchandise file in the folder.
    - `template` (optional): matching `id` from `sellerProfile.templates`, `"none"` to opt out, or omit to let `prepare` auto-match.
-   - Verify printed wording and script against the artwork. Use English and the relevant artwork language together in the default title, description, and tags for a non-English concept.
-   - Include German (`de`), French (`fr`), and Spanish (`es`) title, description, and tags under `translations`.
+   - Verify printed wording and script against the artwork. Use English and the relevant artwork language together in the default title and description for a non-English concept. Keep default tags in English and localized tags in their matching translation records.
+   - For Chinese-themed designs, [research Chinese tags by motif](../../../WORKFLOW.md#research-tags-for-chinese-artwork). Keep Chinese terms in the Chinese-language listing copy and review their meaning and relevance before handoff.
+   - Include German (`de`), French (`fr`), and Spanish (`es`) title, description, and 15 tags under `translations`. Assign an [independent listing translation reviewer](../../../WORKFLOW.md#independently-review-listing-translations) for each language.
    - `products`: only groups supported by `eligibleProducts` (or `stickerSizes` for stickers); set `image` only when a second PNG replaces the image for that group (e.g., dedicated sticker file). Set Magnet `off` if sticker image is under 2800×2800 px.
    - `settings`: valid `defaultProduct`, ≤2 `media` options, `collection` from `sellerProfile.collections` when a natural fit exists (omit if none fits), `visibility: "Anybody (public)"` (or `"Only You (private)"` if staging privately), `matureContent: "No"` (or `"Yes"` if nudity, violence, profanity, weapons, alcohol/drugs appear).
 5. Run `prepare "<folder>" --json`. Fix any listing validation errors and resolve `[Screen HIGH/MEDIUM/LOW]` findings, then re-run.
-6. Apply the [independent text review](../../../WORKFLOW.md#independent-review-of-non-english-artwork-text) to all final PNGs with non-English lettering, including product-specific images. Report any pending review and return the upload sheet as ready only after the required passes.
+6. Apply the [independent text review](../../../WORKFLOW.md#independent-review-of-non-english-artwork-text) to all final PNGs with non-English lettering, including product-specific images. Report any pending review.
+7. After review passes, [update and verify the local master metadata](../../../WORKFLOW.md#finalize-artwork-metadata-locally) before returning the ready upload sheet. The user handles Git sync.
 
 ### Interpreting `qa-report.json` Warnings
 - **Stray pixels removed (`NOTE`)**: Handled automatically in `upload-kit/*-clean.png`; original PNG untouched. Verify `cut-*.png` looks clean.
@@ -80,8 +82,8 @@ Exit codes for `prepare`: `0` = ready, `1` = sheet has errors to fix, `2` = miss
 ### Crafting Print-Ready ImageGen Prompts
 Before choosing a new concept, use the [demand research workflow](../../../WORKFLOW.md#research-demand-before-choosing-concepts) and record current evidence in the design brief. For a daily batch, follow [the dated batch guide](../../../DAILY-BATCH.md) and keep research notes in its work area.
 
-1. **Duplicate guard:** Check `redbubble-uploads.json`, `ArtWorks/`, and prior `DailyBatches/` (including `../pod_assets/DailyBatches/`) so the concept, title, and slug do not duplicate an already created work.
+1. **Duplicate guard:** Use the [master metadata check](../../../WORKFLOW.md#check-for-duplicates-using-master-metadata) across both account catalogs. Compare the concept before generation and check the new export against stored fingerprints.
 2. **Design & in-design text IP check:** Keep the visual design and any text rendered inside the PNG free of copyrighted characters, logos, celebrity likenesses, trademarked slogans, or song/movie quotes.
 3. **Live POD Fan Art Program gate:** Before creating a Fan Art run for a movie, TV show, game, comic, or studio IP, **validate live** that the partner program is currently active on the target POD (`Redbubble` or `TeePublic` only — Amazon Merch, Society6, Threadless, Zazzle, and Printful/Printify do not allow open fan art), record `platform`, `partner`, `verifiedDate`, `verifiedUrl`, `requiredTags`, and any `legalLine` in `brief.md`/`research.md`, and keep licensed fan art exclusive to that single POD.
 
-Always specify: original concept (or confirmed Fan Art Program brief), genuine transparent alpha background, ≥9% transparent safety margin on every edge, single continuous silhouette with subtle pale keyline (for die-cut stickers and dark-garment legibility), strong value contrast, no stray dust/shadows/checkerboards/watermarks/unwanted text, square (5000×5000 target) or portrait (3600×4200 target) composition.
+Specify the lead product, original concept or confirmed Fan Art Program brief, print composition, canvas dimensions, and any intended text. Give sticker art a clean silhouette and use a keyline when the cut needs it. Use a transparent cutout and legible type for text-led apparel. For seamless patterns, [approve the product layout before rendering](../../../DAILY-BATCH.md#plan-pattern-placement-before-rendering), then inspect enlarged joins and the final JPG for clipped motif slivers. Prepare print and card layouts for their intended crop. Follow the [batch export workflow](../../../DAILY-BATCH.md#generate-and-review) for dated deliveries.

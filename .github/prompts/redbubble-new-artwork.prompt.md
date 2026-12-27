@@ -7,19 +7,18 @@ Turn the user's artwork idea into a clean, print-ready Redbubble design brief an
 
 1. Read [seller-profile.json](../../pod-kit/seller-profile.json) to check existing collections and default product preferences. Follow the [demand research workflow](../../WORKFLOW.md#research-demand-before-choosing-concepts) before choosing a concept.
 2. Check the concept for duplicates and IP/trademark/guideline safety:
-   - Check `redbubble-uploads.json`, `ArtWorks/`, and prior `DailyBatches/` (including `../pod_assets/DailyBatches/`) to avoid duplicating already created works.
+   - Check both account catalogs using the [master metadata procedure](../../WORKFLOW.md#check-for-duplicates-using-master-metadata) before choosing the concept.
    - Keep both the visual artwork and any text rendered inside the PNG free of copyrighted characters, logos, brands, celebrities, song/movie quotes, and trademarked slogans (check non-generic phrases on `tmsearch.uspto.gov`).
    - **Live POD Fan Art Program gate:** If the user asks for a movie, game, comic, or studio IP, **validate live first** that the partner program is currently active on the target POD (`Redbubble` or `TeePublic` only; never cross-post to Amazon Merch, Society6, Threadless, Zazzle, or Printful/Printify). Record `platform`, `partner`, `verifiedDate`, `verifiedUrl`, brand rules, required official tags, and any `legalLine` in `brief.md` (otherwise reject unpartnered/inactive IP).
    - Flag if the concept would require Mature Content = `Yes`.
 3. Propose:
    - A short kebab-case folder slug (e.g., `retro-ski-cat`).
-   - Target canvas orientation & resolution (default: **5000 × 5000 px transparent PNG** for stickers + versatile products, or **3600 × 4200 px** for apparel/tote + optional dedicated sticker PNG).
+   - Lead product, canvas orientation, and resolution for its print area. For dated batches, use the [product-format mix and export guide](../../DAILY-BATCH.md).
    - Target product groups and matching collection from `seller-profile.json` (if one fits).
-4. Write a self-contained **ImageGen prompt** built for Redbubble print and die-cut stickers:
-   - Genuine transparent alpha background with ≥9% clean transparent safety margin on all four edges.
-   - Single continuous, compact silhouette with a subtle pale/cream outer keyline so die-cut stickers don't split into detached pieces and the art pops on both dark and light garments.
-   - Strong value contrast, cohesive limited palette, clear shapes that still read well at 3-inch sticker scale.
-   - Explicitly forbid lettering/logos (unless requested), borders, checkerboards, drop shadows on the transparent background, scattered dust, and product mockups.
+4. Write a self-contained **ImageGen prompt** for the lead product.
+   - For text-led apparel, specify the exact original lettering and a transparent chest-print composition that reads on the chosen garment colors. For stickers, specify a compact transparent cutout that reads at small sizes.
+   - For seamless repeats, plan edge-matched motifs in both directions and a full-bleed layout at the intended motif scale. For prints and cards, compose for the planned crop.
+   - Specify the palette and intended lettering. Exclude stray text, logos, watermarks, and product mockups.
 5. Create `ArtWorks\<slug>\` and write `ArtWorks\<slug>\brief.md` containing the concept, dated demand evidence, target products, collection, and ImageGen prompt. Do not create `listing.json` yet—tell the user to drop their generated PNG into `ArtWorks\<slug>\` and run `/redbubble-listing` next.
    - For non-English artwork text, record the exact wording, language, intended meaning, and variant in the brief for the [independent review of the final PNG](../../WORKFLOW.md#independent-review-of-non-english-artwork-text).
 

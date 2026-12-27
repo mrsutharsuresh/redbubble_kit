@@ -1,5 +1,6 @@
 {
   "account": "EarthlyGlamour",
+  "dailyBatchRoot": "POD/EarthlyGlamour_PodAssets_1/DailyBatches",
   "namingPattern": "EarthlyGlamour_PodAssets_<srno>",
   "maxArtworksPerRepo": 300,
   "maxSizeMB": 800,

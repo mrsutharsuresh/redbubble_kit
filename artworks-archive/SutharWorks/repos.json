@@ -1,5 +1,6 @@
 {
   "account": "SutharWorks",
+  "dailyBatchRoot": "POD/SutharWorks_PodAssets_1/DailyBatches",
   "namingPattern": "SutharWorks_PodAssets_<srno>",
   "maxArtworksPerRepo": 300,
   "maxSizeMB": 800,

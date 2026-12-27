@@ -15,6 +15,7 @@ Redbubble's [Community and Content Guidelines](https://help.redbubble.com/hc/en-
 | Prepare | `redbubble_kit.py prepare` | Reads the listing, checks tags, collections, and settings, runs local trademark/claim/spam/mature screening, matches a Copy-Settings template, cleans stray pixels, checks Redbubble's pixel minimums and sticker sizes, makes previews, and writes `upload-kit/upload-sheet.html`. |
 | Non-English text review | Separate reviewer | [Independently verify the text on each final PNG](../WORKFLOW.md#independent-review-of-non-english-artwork-text) that contains non-English lettering before upload. |
 | QA audit | AI (optional) | [redbubble-review-qa.prompt.md](../.github/prompts/redbubble-review-qa.prompt.md) reviews `qa-report.json`, screening hits, previews, SEO copy, and IP/policy safety. |
+| Master metadata | Agent or daily batch finalizer | [Update and verify the local main catalog and shard registry](../WORKFLOW.md#finalize-artwork-metadata-locally) before handoff. The user handles Git sync. |
 | Upload | You | Follow `upload-kit/upload-sheet.html` or the [Chrome Side Panel Companion](chrome-extension/README.md) in Redbubble's uploader. Both offer 1-click copy buttons, template links, USPTO chips, and persisted checklists. |
 | Record | `redbubble_kit.py record` | Saves the work number in `redbubble-uploads.json` so the same design isn't uploaded twice. It also counts uploads toward Redbubble's 30-a-day limit. |
 

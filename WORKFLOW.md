@@ -12,16 +12,37 @@ This workspace splits Redbubble publishing into **three clear lanes** so you get
 
 ## Daily Artwork Batches
 
-Use [the daily batch guide](DAILY-BATCH.md) to produce 30 original transparent PNGs and one Excel listing workbook in `DailyBatches/YYYY-MM-DD/`. Open the workbook via **Load Excel** in the [Chrome or Edge side panel](pod-kit/chrome-extension/README.md) to copy listing details, move through the queue, and mark listings uploaded after publishing them manually. Daily production is local and leaves `redbubble-uploads.json` untouched.
+Use [the daily batch guide](DAILY-BATCH.md) to prepare 30 original images and one Excel listing workbook per store, for 60 prepared images per production day. Use each account registry's `dailyBatchRoot` to open `DailyBatches/YYYY-MM-DD/` through the store's local `_PodAssets_1` folder. Assign both stores the same product format for the day and rotate T-shirts, stickers, and seamless covers. Keep EarthlyGlamour’s designs tied to its nature or outdoor theme.
+
+For seamless covers, [plan pattern placement before rendering](DAILY-BATCH.md#plan-pattern-placement-before-rendering) so the product trim falls through clear space where practical. Approve the crop on the lossless repeat before encoding the JPG, then check the expanded master joins and the final cover again. [Repeat and crop review](DAILY-BATCH.md#review-pattern-repeats-and-cover-crops)
+
+Choose the lead product before writing each brief. Refer to approved earlier work for print finish and vary palette, medium, and texture to suit each new subject and product. Generate each original illustration at the highest available native resolution and inspect the art at 100% and at the intended product scale. Use transparent cutouts for T-shirts and stickers. Approve the same T-shirt PNG only after checking legible lettering on pure black and pure white. Use a substantial contrasting edge around solid letterforms. Check full-bleed repeat joins in both directions and inspect the decoded JPG for seams and compression artifacts. Preview the selected cover or home product for crop and motif scale. Record the format and lead product in the workbook. [Redbubble product dimensions](https://help.redbubble.com/hc/en-us/articles/202270679-Dimensions-Format) · [Redbubble upload previews](https://help.redbubble.com/hc/en-us/articles/202982515-Uploading-Work)
+
+Open the workbook via **Load Excel** in the [Chrome or Edge side panel](pod-kit/chrome-extension/README.md) to copy listing details, move through the queue, and mark listings uploaded after publishing them manually. Daily production is local and leaves `redbubble-uploads.json` untouched.
+
+## Group Existing Artwork for Listing
+
+Assign listing days by product format across earlier mixed batches. Keep the original creation date and artwork identity in each Excel row, and use a separate listing-day number to order the upload queue. Give both stores the same product format on each listing day. Use up to 30 combined upload slots for one operator and carry the remaining artwork into the next matching day. Record the exact upload filename, lead product, listing copy, and review status per entry. Keep pending revisions in the schedule and load only the rows whose files have passed artwork and duplicate review. [Redbubble upload limits](https://help.redbubble.com/hc/en-us/articles/202270929-Community-and-Content-Guidelines)
+
+Keep a separate Excel workbook in each reviewed store and day folder. Use the plain filename and an absolute Windows path for imports. Load the PNG workbook in the side panel. Use the cover workbook to copy listing fields manually when the installed importer accepts PNG only.
 
 ## Independent Review of Non-English Artwork Text
 
-Every artwork with non-English text in the image requires an **independent review of the actual upload PNG** before it is marked ready. This includes bilingual designs, transliterated phrases, and text on small details such as signs and seals. Review each distinct product-specific image that contains non-English text. Use the text printed in the artwork to determine whether the review applies.
+Every artwork with non-English text in the image requires an **independent review of the actual upload image** before it is marked ready. This includes bilingual designs, transliterated phrases, and text on small details such as signs and seals. Review each distinct product-specific image that contains non-English text. Use the text printed in the artwork to determine whether the review applies.
 
 1. **Record the intended text.** Use `brief.md` for an individual artwork or `plan.json` for a batch. Include the exact phrase, language, intended meaning, and any required script or regional variant. Record the reading order for layouts with several lines or columns.
-2. **Assign a separate reviewer.** Use a qualified person or a fresh reviewer agent who was independent of the text writing, image generation, and editing. Give the reviewer the full-resolution upload PNG and the language or variant. Have them transcribe the visible text in reading order and flag anything unclear before sharing the expected wording or the creator’s notes.
+2. **Assign a separate reviewer.** Use a qualified person or a fresh reviewer agent who was independent of the text writing, image generation, and editing. Give the reviewer the full-resolution upload image and the language or variant. Have them transcribe the visible text in reading order and flag anything unclear before sharing the expected wording or the creator’s notes.
 3. **Compare the reading with the brief.** Have the reviewer check spelling, grammar, meaning, reading direction, and the intended script, including accents, marks, joins, and strokes. Look for missing, repeated, or unintended lettering. Use full-resolution crops, and inspect ambiguous details on both light and dark backgrounds. Check legibility at the intended print size. Resolve uncertainty with a reliable language reference or a reviewer with the necessary language expertise.
-4. **Record the result.** Save the reviewer’s transcription, date, identity, exact upload filename and SHA-256, findings, and `PASS` or `NEEDS REVIEW` in `ArtWorks/<slug>/qa/independent-lettering-review.md` or `DailyBatches/.work/YYYY-MM-DD/qa/independent-lettering-review.md`. A batch report can cover multiple images, with a decision for each. Keep any artwork with an error or unresolved reading pending. Send each corrected export back for independent review and reuse approval only for the exact PNG hash that passed.
+4. **Record the result.** Save the reviewer’s transcription, date, identity, exact upload filename and SHA-256, findings, and `PASS` or `NEEDS REVIEW` in `ArtWorks/<slug>/qa/independent-lettering-review.md` or `DailyBatches/.work/YYYY-MM-DD/qa/independent-lettering-review.md`. A batch report can cover multiple images, with a decision for each. Keep any artwork with an error or unresolved reading pending. Send each corrected export back for independent review and reuse approval only for the exact file hash that passed.
+
+## Independently Review Listing Translations
+
+Have a separate reviewer or fresh review agent check every localized title, description, and tag set before marking listing copy ready. Assign a reviewer with the right language skills who did not write the copy. Review translated metadata for all artwork, including artwork with English lettering or no lettering. Apply the [independent lettering review](#independent-review-of-non-english-artwork-text) when the image itself contains non-English text.
+
+1. **Match the exact listing and artwork.** Give the reviewer the English listing, the exact upload filename and artwork SHA-256, the approved brief or visual description, and the recorded on-art wording. Verify that secondary elements, colors, depicted materials, species, and lead-product details match. Inspect the finished artwork when the copy and brief disagree. Look up an uncertain common name or use an accurate descriptive name at the level the art supports. Use verified species and craft terms consistently across related listings in that language.
+2. **Review each language as buyer-facing copy.** Check idiom, accents, spelling, agreement, names, and meaning. When quoting the printed wording, reproduce it exactly and quote it once. Identify any paraphrase as an explanation of its meaning. Replace generic boilerplate with concrete details visible in the artwork. Describe visual effects as part of the illustration so the description reflects the actual product material.
+3. **Review the search terms.** Keep the default Redbubble and TeePublic tags in English. In each German, French, and Spanish translation, keep one main tag followed by 14 unique supporting tags. Mix short-tail and long-tail phrases, keep each tag within 50 characters, and check relevance to that artwork. Replace keyword stacks, near-repeated wording, and categories copied from unrelated subjects.
+4. **Save and verify the reviewed copy.** Record the reviewer, image filename, language, artwork SHA-256, outcome, and any corrections in `ArtWorks/<slug>/qa/translation-review.json` or the dated batch work folder as `translation-review.json`. Keep unresolved rows pending. Apply the reviewed changes to the listing source and corresponding **Translations** rows together, keyed by filename and language. Reopen the workbook and verify that the localized title, description, and tags match. Record the reviewed copy or its hash so later changes can be checked again.
 
 ## Research Demand Before Choosing Concepts
 
@@ -37,15 +58,62 @@ For example, if a book-themed query rises around a gift-giving season while rela
 
 Use public research pages, official exports or authorized access under each provider's terms. Redbubble marketplace checks in this workflow use user-supplied manual observations. [Redbubble community guidelines](https://help.redbubble.com/hc/en-us/articles/202270929-Community-and-Content-Guidelines), [Google Terms of Service](https://policies.google.com/terms), [Pinterest Terms of Service](https://policy.pinterest.com/en/terms-of-service).
 
+### Select the topic and verify the delivery window
+
+1. **Use the supplied topic first.** Research a user-supplied topic in the intended buyer market and develop it for the day's product format. For an open brief, look for an upcoming event with verified local dates, buyer interest, and a credible fit for the store. Keep EarthlyGlamour within its nature, wildlife, or outdoor theme.
+2. **Plan the launch and estimate delivery.** Account for artwork preparation, QA, the shared manual listing queue, and time for buyers to find the listing. Use six weeks before the event to start design and five weeks before to target publication as defaults. Use a user-supplied manual Redbubble checkout estimate for the lead product, buyer destination and intended shipping method. Redbubble's estimated delivery includes production and shipping and varies by route and service. Use the later date in the displayed range. If publication is planned for later, project the observed order-to-delivery interval from the expected buyer order date. Allow at least three calendar days before the event as a planning buffer and recheck the estimate at launch or before making delivery-related claims. [Production and delivery targets](docs/topic-plan-2027-01-02.md#production-and-delivery-targets) · [Redbubble estimates and shipping options](https://help.redbubble.com/hc/en-us/articles/206683443-What-are-the-shipping-options) · [What the delivery estimate includes](https://help.redbubble.com/hc/en-us/articles/4409481540500-How-do-I-check-on-my-order-status)
+3. **Record the decision.** Save the event and source, local event date, target market and destination, lead product, planned listing date, date and upper end of the checked estimate, and delivery buffer in the brief or `research.md`. If delivery timing is unverified or the window has closed, use a later viable event or a researched evergreen topic for an open brief. For a user-supplied event topic, keep the topic and record the timing limitation before any event-specific delivery promotion.
+
+## Write Redbubble Tags
+
+Mix short-tail and long-tail search phrases in every listing's tags. Use short-tail tags for the broader subject or theme, such as `red fox` and `winter wildlife`. Use long-tail tags for more specific searches that describe the artwork, such as `fox in a snowy pine forest` and `winter fox linocut`.
+
+Put the strongest relevant buyer search phrase first as the main tag. Write 14 supporting tags after it in each German, French, and Spanish translation, for 15 unique tags per translation. Use short-tail and long-tail searches phrased naturally in that language. Check the count, relevance, and 50-character limit during listing review and batch QA. [Redbubble tag limits](https://help.redbubble.com/hc/en-us/articles/360047166432-How-do-I-tag-my-designs)
+
+Use English tags in the default Redbubble and TeePublic listing fields. Keep each non-English tag set in its own translation record. When a bilingual title or description is appropriate, keep its default tag set in English. [TeePublic main and supporting tags](https://www.teepublic.com/blog/tagging-101)
+
+### Research Tags for Chinese Artwork
+
+Search the target marketplace for the actual motif and occasion before writing tags. Compare terms such as `chinese new year`, `lunar new year`, `spring festival`, and the pictured motif. Record the query, market, date, and the evidence in the artwork brief or batch research notes. Use marketplace results to check wording and relevance. Use measured trend data to make any claim about search demand. [Redbubble Lunar New Year search](https://www.redbubble.com/shop/lunar%2Bnew%2Byear%2Ball-departments) · [UNESCO Spring Festival](https://ich.unesco.org/en/RL/spring-festival-social-practices-of-the-chinese-people-in-celebration-of-traditional-new-year-02126)
+
+Lead with a buyer phrase that describes the design, such as `chinese new year paper cut` or `year of the goat`. Keep English defaults in English. Put Chinese characters and any evidence-backed pinyin variants in the `zh` translation. Use the script intended for the Chinese-language audience and match any quoted lettering to the artwork. In `zh`, mix compact terms such as `春节` and `剪纸` with specific phrases such as `春节剪纸风锦鲤` when the design depicts koi in a paper-cut style. Chinese phrases do not need spaces to count as long-tail.
+
+Keep `zh` in the batch localization and workbook, or in the brief for an individual Redbubble upload kit. Apply it in a platform field that supports Chinese. Redbubble documents manual translation fields for German, French, and Spanish. [Redbubble uploader guide](https://help.redbubble.com/hc/en-us/articles/202982515-Uploading-Work)
+
+| Term | When to use it |
+|---|---|
+| `春节`, `新春`, `过年` | Chinese Spring Festival and New Year imagery. Combine one with the pictured subject for the main tag. |
+| `中国剪纸`, `窗花`, `中国结`, `福字`, `红灯笼` | Match the visible craft, character, or motif. Use `剪纸风` when the artwork imitates the style. |
+| `生肖`, `生肖羊`, `羊年` | Use the specific zodiac animal only when the artwork depicts or names that year's sign. Keep recurring festival and zodiac tags free of Gregorian years. |
+| `中国` (Zhongguo), `中华` (Zhonghua) | Use the country or cultural reference when it describes the subject. Prefer a relevant compound such as `中国剪纸` or `中华传统纹样` to a broad tag. |
+| `华夏` (Huaxia) | Use for a historical or cultural identity theme, such as `华夏文明`, or when it appears in verified lettering. |
+
+Choose terms per artwork. Reserve zodiac, sub-festival, and cultural identity terms for designs that depict them. Use one main tag and 14 distinct supporting tags in the Chinese translation, each at most 50 characters. Have the independent reviewer check meaning, script, natural search phrasing, relevance to the exact export, and placement in the right language field. [Chinese paper-cut](https://ich.unesco.org/en/RL/chinese-paper-cut-00219) · [Spring Festival decorations](https://english.www.gov.cn/news/photos/202301/20/content_WS63ca083ec6d0a757729e5ed0.html) · [Huaxia in Chinese thought and culture](https://www.chinesethought.cn/EN/shuyu_show.aspx?shuyu_id=2148) · [Zhongguo in the Ministry of Education dictionary](https://dict.revised.moe.edu.tw/dictView.jsp?ID=119852) · [Chinese zodiac ram, sheep, and goat](https://www.metmuseum.org/exhibitions/celebrating-the-year-of-the-ram)
+
+## Check for Duplicates Using Master Metadata
+
+Use the local master `redbubble_kit` checkout for planning artwork. Read [both account catalogs](artworks-archive/README.md) for every SutharWorks or EarthlyGlamour design. Compare the visual descriptions, titles, topics, slugs, and printed text with the new brief. Use the master `redbubble-uploads.json` for publication history.
+
+Compute the SHA-256 and dHash of the **new export** and compare them with the stored values. An exact SHA-256 match or a dHash distance of six bits or fewer fails the duplicate check. The daily batch CLI compares both accounts, including designs from the same date. When checking a completed batch again, it excludes the batch's own matching account, date, and filenames.
+
+The asset repos store delivery files. Keep an active shard sparse and select the delivery paths you need. Catalog lookup needs only the master checkout.
+
+## Finalize Artwork Metadata Locally
+
+After the final exports and listing copy pass review, update and verify `artworks-archive/<account>/visual-catalog.json` and `repos.json` in the main `redbubble_kit` checkout before handing off the artwork as ready or packaging it for delivery.
+
+1. **Dated batches.** Run the [dated batch finalizer](DAILY-BATCH.md#finalize-and-hand-off) for the selected account. It records every accepted design and reads back both main metadata files. If an existing delivery needs a metadata refresh, rerun the finalizer for that account and date.
+2. **Individual artworks.** Add or update one catalog entry for the account, creation date and design slug. Use the approved title and tags, topic, visual description, printed text, and registered asset shard used for delivery. Record the filename, SHA-256, and dHash of the approved primary upload PNG. Use the same `compute_dhash` function as the daily finalizer. Recalculate the catalog count and the affected shard's count and date range. Read both JSON files back and check the saved entry and counts against the approved files.
+3. **Handoff.** Report the number of verified catalog entries and the two local metadata paths. Leave the metadata changes in the working tree for the user's manual Git sync. The user handles Git synchronization and publication.
+
 ## IP, Design & Text Clearance, Duplicate Guard, and Fan Art Program
 
 1. **Copyright & trademark clearance on both the artwork and any text inside the design:**
    - **Visual artwork:** Never include copyrighted characters, recognizable silhouettes, mascots, logos, trade dress, album/movie posters, or celebrity likenesses—unless confirmed under Redbubble's official Fan Art Program (step 3 below).
    - **Text rendered inside the design:** Treat every word, quote, slogan, or typography inside the PNG as a trademark/copyright surface. Do not render trademarked catchphrases, song lyrics, movie quotes, brand names, or stylized brand marks. Check any non-generic phrase on `tmsearch.uspto.gov` and record `inDesignText` in `brief.md` or `plan.json` so `daily_batch.py` screens it alongside metadata.
 2. **Avoid duplicates across already created works (DAM Visual Catalog Index):**
-   - Instead of scanning the entire image repository every time, maintain the lightweight central index `artworks-archive/visual-catalog.json` (mirrored to `../pod_assets/visual-catalog.json`, modeled on Digital Asset Management / IPTC workflows).
-   - For every created work, record a structured **`visualDescription`** following the formula: `[Subject] + [Action/Pose] + [Style/Medium] + [Color Palette] + [Composition/Silhouette] + [In-Design Text]`, alongside `sha256` (exact file match) and a 64-bit perceptual **`dHash`** (catches near-duplicates via Hamming distance ≤ 6 even if resized or re-saved).
-   - Before generating new artwork or finalizing a batch, check `artworks-archive/visual-catalog.json`, `redbubble-uploads.json`, `ArtWorks/*/listing.json`, and prior `DailyBatches/`. `daily_batch.py` updates both catalog copies automatically on batch finalization (or run `python pod-kit\daily_batch.py --sync-catalog`).
+   - Follow the [master metadata check](#check-for-duplicates-using-master-metadata).
+   - Write `visualDescription` with the subject, pose or action, style, palette, composition, and in-design text so future checks can compare the visual concept.
 3. **POD Fan Art Programs (live-validated partner IPs only):**
    - Designs based on movies, TV shows, games, comics, or studios are **prohibited by default** unless you **validate live before starting the run** that the IP is currently active in the target POD's official Fan Art Program (e.g., [Redbubble Current Brand Partnerships](https://help.redbubble.com/hc/en-us/articles/360000938143-Fan-Art) or TeePublic's Fan Art Program).
    - **Platform exclusivity:** Redbubble Fan Art licenses cover **Redbubble only**; TeePublic Fan Art licenses cover **TeePublic only**. Amazon Merch on Demand (invite-only *Merch Collabs*), Society6, Threadless, Zazzle, and Printful/Printify do **not** allow open fan art uploads—never cross-post licensed fan art to other PODs or external stores.
@@ -63,10 +131,13 @@ Use public research pages, official exports or authorized access under each prov
 [3. Prepare, Clean & QA]   (Python CLI)  -> ArtWorks/<slug>/upload-kit/upload-sheet.html + *-clean.png + qa-report.json
            │                                (optional LLM/Agent QA review if warnings/errors appear)
            ▼
-[4. Manual Upload]         (You)         -> Copy/paste from upload-sheet.html into Redbubble -> "Design published"
+[4. Finalize Metadata]     (LLM/Agent)   -> Local master visual-catalog.json + repos.json verified
            │
            ▼
-[5. Record & Queue Status] (Python CLI   -> redbubble-uploads.json updated (prevents duplicates, tracks 30/day cap)
+[5. Manual Upload]        (You)          -> Copy/paste from upload-sheet.html into Redbubble -> "Design published"
+           │
+           ▼
+[6. Record & Queue Status] (Python CLI   -> redbubble-uploads.json updated (prevents duplicates, tracks 30/day cap)
                             or Agent)
 ```
 
@@ -76,8 +147,9 @@ Use public research pages, official exports or authorized access under each prov
 | 2. Listing & SEO metadata | LLM / Agent (or CSV) | `/redbubble-listing` or `redbubble_kit.py import-csv` | `ArtWorks/<slug>/listing.json` (with optional `template` & `translations`) + runs `prepare` |
 | 3. Deterministic prep, screening & QA | Python script | `python pod-kit\redbubble_kit.py prepare <folder> --open` | `upload-kit/upload-sheet.html`, `*-clean.png`, `qa-report.json` (with local TM/claim screening + Copy-Settings template match) |
 | 3b. QA & policy audit (optional) | LLM / Agent | `/redbubble-review-qa` | Fixes listing errors/screening hits & flags IP/mature risks |
-| 4. Fast manual upload | You | Open `upload-kit/upload-sheet.html` **or** the Chrome Side Panel Companion ([chrome-extension/](pod-kit/chrome-extension/)) | Published Redbubble work URL (uses Redbubble's native **Copy settings** template to cut clicks ~80%) |
-| 5. Record & catalog export | Python / Agent | `/redbubble-record`, `redbubble_kit.py record`, `export-csv` | Updated `redbubble-uploads.json` & optional `redbubble-catalog.csv` |
+| 4. Finalize master metadata | LLM / Agent | [Finalize artwork metadata locally](#finalize-artwork-metadata-locally) | Verified `visual-catalog.json` and `repos.json` in the local main repository |
+| 5. Fast manual upload | You | Open `upload-kit/upload-sheet.html` **or** the Chrome Side Panel Companion ([chrome-extension/](pod-kit/chrome-extension/)) | Published Redbubble work URL (uses Redbubble's native **Copy settings** template to cut clicks ~80%) |
+| 6. Record & catalog export | Python / Agent | `/redbubble-record`, `redbubble_kit.py record`, `export-csv` | Updated `redbubble-uploads.json` & optional `redbubble-catalog.csv` |
 | Anytime: Batch triage & stats | LLM / Agent | `/redbubble-batch` or `status --stats` | Queue of missing listings, prepared sheets, tag stats & daily quota |
 
 ---

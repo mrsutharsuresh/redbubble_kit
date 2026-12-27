@@ -31,11 +31,12 @@ Redbubble's Community and Content Guidelines prohibit uploading, listing, or man
 ### Stage 1 — New Artwork Concept & ImageGen Prompt
 When asked for a new design idea or image prompt:
 - Use the [demand research workflow](../../WORKFLOW.md#research-demand-before-choosing-concepts) before choosing the concept and include the findings in the brief. For a request to create 30 new artworks, follow [the dated batch guide](../../DAILY-BATCH.md).
+- Use both [master account catalogs](../../WORKFLOW.md#check-for-duplicates-using-master-metadata) for duplicate checks. Keep historical artwork in the asset shards.
 - Propose a clean kebab-case folder slug (e.g., `retro-ski-cat`) and ask or confirm if creating the folder now.
-- Write a self-contained ImageGen prompt optimized for Redbubble print & die-cut stickers:
-  - Genuine transparent background, ≥8–10% transparent safety margin on all edges.
-  - Compact, continuous outer silhouette (no floating dust, shadows, borders, checkerboards, or disconnected speckles) with a subtle continuous outer keyline so die-cut stickers cut cleanly and art reads well on both light and dark apparel.
-  - Strong value contrast, no unwanted text/logos/watermarks/people unless requested, highest square (5000×5000) or portrait (3600×4200) target resolution.
+- Choose the lead product and write a self-contained ImageGen prompt for its print area.
+  - Use genuine transparency and generous margins for cutouts. Check lettering contrast and chest placement for apparel, and check silhouette and small-scale detail for stickers.
+  - For a seamless repeat, plan motifs that join horizontally and vertically before laying out the full-bleed file. For prints and cards, compose for the crop.
+  - Specify the intended lettering, resolution, orientation, and palette for that product. Follow the [batch export workflow](../../DAILY-BATCH.md#generate-and-review) for dated deliveries.
 - Save the prompt and concept notes to `ArtWorks/<slug>/brief.md` if creating the folder.
 
 ### Stage 2 — Writing `listing.json`
@@ -45,14 +46,15 @@ When a folder has PNGs but no listing (or the user asks to create/replace `listi
 3. Read [listing.schema.json](../../pod-kit/listing.schema.json) (only if needed) and write `ArtWorks/<slug>/listing.json` (using `"$schema": "../../pod-kit/listing.schema.json"`):
    - `title`: 4–8 descriptive words (what a buyer searches for; zero trademarks, material claims, or stuffing).
    - `description`: 1–3 natural plain-text sentences (aim for ≤250 characters).
-   - `tags`: 10–15 unique lowercase phrases, ≤50 chars each, no product/promo spam (`sticker`, `t-shirt`, `gift`, etc.); **first tag = primary buyer search phrase**.
+   - Use 10–15 unique lowercase `tags` of up to 50 characters each. Exclude product and promo filler such as `sticker`, `t-shirt`, and `gift`. Put the strongest buyer search phrase first and mix short-tail and long-tail phrases in every tag set. [Redbubble tag guidance](../../WORKFLOW.md#write-redbubble-tags)
    - `mainImage`: best high-res file for general merchandise.
    - `template` (optional): matching `id` from `sellerProfile.templates`, `"none"` to opt out, or omit to let `prepare` auto-match.
    - `translations` (optional): add `de`, `fr`, `es` only when requested.
    - `products`: only product groups where the image meets pixel minimums (per `inspect`) and fits the art style; mark secondary ideas `optional` and incompatible shared-file items (like Magnet under 2800 px) `off`. Put short, practical placement/color instructions in `instructions`.
    - `settings`: choose `defaultProduct` from valid options, up to 2 `media` values, `collection` from `sellerProfile.collections` (omit if none fit), `visibility: "Anybody (public)"` (or `"Only You (private)"` for private staging), `matureContent: "No"` (or `"Yes"` if applicable).
 4. Run `python pod-kit\redbubble_kit.py prepare "<folder>" --json`. Fix any listing validation errors and resolve `[Screen HIGH/MEDIUM/LOW]` screening hits, then re-run until clean (excluding expected duplicate-ledger errors).
-5. Before reporting an upload sheet as ready, follow the [independent text review](../../WORKFLOW.md#independent-review-of-non-english-artwork-text) for any final PNG containing non-English text. Return the path and identify any artwork still pending review.
+5. Before reporting an upload sheet as ready, follow the [independent text review](../../WORKFLOW.md#independent-review-of-non-english-artwork-text) for any final PNG containing non-English text. Identify any artwork still pending review.
+6. After review passes, [update and verify the local master metadata](../../WORKFLOW.md#finalize-artwork-metadata-locally) and return the upload sheet path.
 
 ### Stage 3 — QA Review & Listing Audit
 When asked to review a prepared folder:
@@ -60,7 +62,9 @@ When asked to review a prepared folder:
 - Confirm a [separate lettering review](../../WORKFLOW.md#independent-review-of-non-english-artwork-text) for every non-English upload or replacement PNG. If you created or edited the text or art, assign another reviewer.
 - View `preview-main.png` and `cut-*.png` (and `cut-*-before.png` if cleaned) to check contrast on dark garments and sticker cut integrity.
 - Check SEO quality (title length, ≤250-char description, tag relevance/diversity, main tag strength), `screening` findings (`trademark`, `blacklist`, `material-claim`, `product-spam`, `mature`), IP/trademark safety (remind user to check anchor phrases on `tmsearch.uspto.gov`), mature-content accuracy, and every QA warning/error.
+- Confirm that each tag set includes both short-tail and long-tail search phrases. [Redbubble tag guidance](../../WORKFLOW.md#write-redbubble-tags)
 - Fix listing issues in `listing.json` (or suggest `screening.whitelist` in `seller-profile.json` for safe false positives) and re-run `prepare`; for geometry/margin/DPI issues (off-center, tight margins, stray specks, low DPI), run or recommend `python pod-kit\redbubble_kit.py rework "<original.png>" --clean --center --margin 9 --dpi 300` (1:1 native pixels, zero resolution loss; never rework from `upload-kit/*preview*.png` or re-run ImageGen just for layout fixes).
+- When QA completes a creation task, [finalize the local master metadata](../../WORKFLOW.md#finalize-artwork-metadata-locally) before handoff.
 
 ### Stage 4 — Batch Queue Triage
 When asked for status or batch prep:
