@@ -3512,6 +3512,620 @@
       "account": "EarthlyGlamour"
     },
     {
+      "date": "2026-12-28",
+      "slug": "e25-gravel",
+      "title": "Trail Boots on Sandstone Gravel",
+      "topic": "Trail Boots on Sandstone Gravel outdoor lettering",
+      "visualDescription": "Mustard hiking boots with red laces cross scattered sandstone and a curl of fern. The words read “Gravel Beneath My Boots.”",
+      "inDesignText": "",
+      "tags": [
+        "hiking boots",
+        "trail art",
+        "gravel path",
+        "hiking boots on sandstone",
+        "outdoor trail lettering",
+        "scree path hikers"
+      ],
+      "image": "01-e25-gravel.png",
+      "sha256": "c84a121e73c2500712bb7ca64acb8b6333aca657d17f8f3959b87b7a2842dd96",
+      "dhash": "58d8c0e8cce4ec74",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e25-roots",
+      "title": "Red Mangrove Roots Above the Tide",
+      "topic": "Red Mangrove Roots Above the Tide outdoor lettering",
+      "visualDescription": "A small shore crab clings beneath red mangrove roots above clear tidal water. The words read “Roots Above the Tide.”",
+      "inDesignText": "",
+      "tags": [
+        "red mangrove",
+        "shore crab",
+        "tidal art",
+        "mangrove root illustration",
+        "crab among mangrove roots",
+        "coastal habitat lettering"
+      ],
+      "image": "02-e25-roots.png",
+      "sha256": "e775883fa4b0c2b2d3b7a837c676390e99a7f9934decd2fad2ccdab84413d506",
+      "dhash": "b070f0f0d8d4c8e0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-lichen-lantern",
+      "title": "Reindeer Lichen in Lamplight",
+      "topic": "Reindeer Lichen in Lamplight nature apparel",
+      "visualDescription": "Cream-colored reindeer lichen and copper-toned lichens catch a sliver of light on granite. The words read “LICHEN IN LAMPLIGHT.”",
+      "inDesignText": "",
+      "tags": [
+        "reindeer lichen",
+        "lichen",
+        "granite",
+        "reindeer lichen lettering",
+        "forest floor botanical art",
+        "lichen on granite"
+      ],
+      "image": "03-e28-lichen-lantern.png",
+      "sha256": "99676265ff1cdaa5f383091f05940eeb629d7d713a8d4390460d89c79fdc6b2f",
+      "dhash": "58f8c4c4c0e4d4e0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-hermit",
+      "title": "Hermit Crab in the Kelp",
+      "topic": "Hermit Crab in the Kelp nature apparel",
+      "visualDescription": "A hermit crab crosses a slate tidepool shelf with a pale shell and a curling blade of kelp. The words read “KEEP TO THE KELP.”",
+      "inDesignText": "",
+      "tags": [
+        "hermit crab",
+        "kelp",
+        "tidepool",
+        "hermit crab tidepool drawing",
+        "coastal wildlife lettering",
+        "kelp forest animal art"
+      ],
+      "image": "04-e28-hermit.png",
+      "sha256": "0f5e43f2754418793010855d21f942d57d013426a74604eeb45abdd8f5e2fa70",
+      "dhash": "79d8d0d899d0f0f8",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-moon-feathers",
+      "title": "Northern Flicker After Frost",
+      "topic": "Northern Flicker After Frost nature apparel",
+      "visualDescription": "A northern flicker grips pale aspen bark against wintry plum and warm salmon feather accents. The words read “FEATHERS AFTER FROST.”",
+      "inDesignText": "",
+      "tags": [
+        "northern flicker",
+        "woodpecker",
+        "frost",
+        "northern flicker illustration",
+        "bird on aspen artwork",
+        "winter bird lettering"
+      ],
+      "image": "05-e28-moon-feathers.png",
+      "sha256": "accd2f0661ded1cc3aa3874527662f4daa316a6279dd6f65eeefcbc12e406bb8",
+      "dhash": "dad0e0e0d0e4d0d0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-meadow",
+      "title": "Alpine Meadow Path and Lupines",
+      "topic": "Alpine Meadow Path and Lupines nature apparel",
+      "visualDescription": "Blue lupines and yellow meadow flowers open onto an ochre trail beneath low lavender hills. The words read “THE MEADOW CAN WAIT.”",
+      "inDesignText": "",
+      "tags": [
+        "alpine meadow",
+        "lupines",
+        "trail art",
+        "alpine meadow hiking path",
+        "blue lupine illustration",
+        "mountain meadow lettering"
+      ],
+      "image": "06-e28-meadow.png",
+      "sha256": "ba078b59e295e444f8185a6a0062a71c6a6d1bf7ec65c3951f26ba1410aa3797",
+      "dhash": "7ed8e08a86cccce0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-beetle",
+      "title": "Green Leaf Weevil on Beech",
+      "topic": "Green Leaf Weevil on Beech nature apparel",
+      "visualDescription": "A jewel-green leaf weevil pauses on a bent beech leaf mottled with olive and ochre. The words read “TINY FOREST DRIFTER.”",
+      "inDesignText": "",
+      "tags": [
+        "leaf weevil",
+        "beech leaf",
+        "insects",
+        "green leaf weevil art",
+        "beetle on beech leaf",
+        "woodland insect lettering"
+      ],
+      "image": "07-e28-beetle.png",
+      "sha256": "60dfd4a43849eaef7ddb873a12ad0fe18281399391ad9096777b3828c4080524",
+      "dhash": "167064e8c89ce0e1",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-grackle",
+      "title": "Grackle in the Sunlit Reeds",
+      "topic": "Grackle in the Sunlit Reeds nature apparel",
+      "visualDescription": "Purple-black plumage catches the sunlight as a grackle rests among pale marsh reeds. The words read “SUN ON DARK WINGS.”",
+      "inDesignText": "",
+      "tags": [
+        "grackle",
+        "marsh bird",
+        "reeds",
+        "grackle in sunlit reeds",
+        "iridescent bird illustration",
+        "wetland bird lettering"
+      ],
+      "image": "08-e28-grackle.png",
+      "sha256": "a7243f5f84eb8a2120f34362e728c8ed1b9ef01c102fbf29bf6a72424d79a8c1",
+      "dhash": "2cf9f8e0c8d0fcf8",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-island",
+      "title": "Trail Boots at the Coastal Spray",
+      "topic": "Trail Boots at the Coastal Spray nature apparel",
+      "visualDescription": "Red trail boots sit at the edge of rain-dark basalt as foam curls up from the shore. The words read “STEP PAST THE SPRAY.”",
+      "inDesignText": "",
+      "tags": [
+        "coastal hiking",
+        "hiking boots",
+        "basalt",
+        "trail boots on basalt",
+        "rocky coast illustration",
+        "hiking chest print"
+      ],
+      "image": "09-e28-island.png",
+      "sha256": "91917ec0d0c49640b6731fa093ef161958a899645f76a4934d83808b8fcb3d3a",
+      "dhash": "2cece4dcece0c0c0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-raccoon",
+      "title": "River Otter at the Quiet Creek",
+      "topic": "River Otter at the Quiet Creek nature apparel",
+      "visualDescription": "A playful river otter curls at the edge of a still creek in sandy clay, pine green and indigo. The words read “THE CREEK IS QUIET.”",
+      "inDesignText": "",
+      "tags": [
+        "river otter",
+        "creek",
+        "river art",
+        "otter at quiet creek",
+        "freshwater animal illustration",
+        "woodland river lettering"
+      ],
+      "image": "10-e28-raccoon.png",
+      "sha256": "bdc4e6450a91c177df532261c594176d04222a6514342c81accfcc425d881af5",
+      "dhash": "f0f0c8c0f0d4f0f0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-eelgrass",
+      "title": "Shore Crab and Low-Tide Tracks",
+      "topic": "Shore Crab and Low-Tide Tracks nature apparel",
+      "visualDescription": "A shore crab crosses amber grit between slender lengths of eelgrass at low tide. The words read “LOW TIDE LEFT TRACKS.”",
+      "inDesignText": "",
+      "tags": [
+        "shore crab",
+        "low tide",
+        "eelgrass",
+        "shore crab coastal illustration",
+        "tracks at low tide",
+        "tidepool wildlife lettering"
+      ],
+      "image": "11-e28-eelgrass.png",
+      "sha256": "3c998e0e9c7cddf3f4045bb6eccb433a15b604caec08cd687bed997042033930",
+      "dhash": "f0c8d8b0e49cd094",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-lupines",
+      "title": "Wind Over the Alpine Larch",
+      "topic": "Wind Over the Alpine Larch nature apparel",
+      "visualDescription": "Gold larch needles sweep over indigo stone in a wind-bent alpine silhouette. The words read “WIND ABOVE THE ALPINE.”",
+      "inDesignText": "",
+      "tags": [
+        "alpine larch",
+        "alpine wind",
+        "mountain flora",
+        "alpine larch lettering",
+        "wind bent tree artwork",
+        "mountain plants illustration"
+      ],
+      "image": "12-e28-lupines.png",
+      "sha256": "8a6478975da58e0efa7dcb4f11a919f45995c5c77f37ccf61a1c2ecf0e88f836",
+      "dhash": "30f068c0c4d4e0f0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-nightbloom",
+      "title": "Sphinx Moth at the Evening Primrose",
+      "topic": "Sphinx Moth at the Evening Primrose nature apparel",
+      "visualDescription": "A brown-striped sphinx moth moves toward a pale evening primrose in warm plum and yellow tones. The words read “THE DUSK PETALS OPEN.”",
+      "inDesignText": "",
+      "tags": [
+        "sphinx moth",
+        "evening primrose",
+        "moth art",
+        "sphinx moth and primrose",
+        "night pollinator illustration",
+        "dusk flower lettering"
+      ],
+      "image": "13-e28-nightbloom.png",
+      "sha256": "3038d45bd90cf4eaba7630c27ddf84a84875e26920f004151a92822fe17c9f15",
+      "dhash": "d0e8f4c4ccdcf0e4",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-fire",
+      "title": "Fire Lookout on Granite Ridge",
+      "topic": "Fire Lookout on Granite Ridge nature apparel",
+      "visualDescription": "A slender lookout tower rises above windworn pine trees on a rose-colored granite ridge. The words read “WE READ THE RIDGE.”",
+      "inDesignText": "",
+      "tags": [
+        "fire lookout",
+        "granite ridge",
+        "pine trees",
+        "fire lookout ridge art",
+        "old forest tower art",
+        "high ridge hiking lettering"
+      ],
+      "image": "14-e28-fire.png",
+      "sha256": "3b02feaa643f645a22d1f5901847d55698dda09d7c67d5ccbee4cc644e82d00a",
+      "dhash": "b271d0e4c4c4e4f0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-rapids-crown",
+      "title": "Harlequin Duck in Rocky Rapids",
+      "topic": "Harlequin Duck in Rocky Rapids woodland and outdoor lettering",
+      "visualDescription": "Harlequin drake at a wet stone matching the characteristic white three crescents, chestnut flank and loose wing, contrasting glacier blue and warm near-black contours. Lettering reads “BALANCE IN THE RAPIDS”.",
+      "inDesignText": "",
+      "tags": [
+        "harlequin duck",
+        "waterfowl",
+        "rapids",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "15-e28-rapids-crown.png",
+      "sha256": "f8d56baba5740968cb3cd8ef3b743352a7056c72e4e802270647083e1262c910",
+      "dhash": "36f4dcc4e2c0e060",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-dry-pines",
+      "title": "Dusty Ponderosa Switchback",
+      "topic": "Dusty Ponderosa Switchback woodland and outdoor lettering",
+      "visualDescription": "Twisting switchback through dry ponderosa beneath open pale-yellow sky fragments, one distinctive black hiking pole angled across a dusty ochre foreground rock, pumpkin and midnight. Lettering reads “DUST ON THE SWITCHBACK”.",
+      "inDesignText": "",
+      "tags": [
+        "switchback trail",
+        "ponderosa forests",
+        "hiking",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "16-e28-dry-pines.png",
+      "sha256": "6a246c7216b096aeb34027aa14a4b4b4f9b6b01555e8f70bff52490518c995af",
+      "dhash": "e0c0f0ccdec6d870",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-wild-edges",
+      "title": "Coastal Heather at the Bluff",
+      "topic": "Coastal Heather at the Bluff woodland and outdoor lettering",
+      "visualDescription": "Soft rose heather blooms spreading toward a cliff edge with silver-green stems and a single pale blue butterfly absorbed into the flowers, coastal ultramarine folds. Lettering reads “WHERE THE HEATH ENDS”.",
+      "inDesignText": "",
+      "tags": [
+        "heather",
+        "cliff habitat",
+        "wildflowers",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "17-e28-wild-edges.png",
+      "sha256": "258cbbb517ff5478ff87994e8c17a9893c611dab694b0f42d0488e93b99158f1",
+      "dhash": "40c4f4c2d8c47098",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-spores",
+      "title": "Turkey Tail Fungus on a Fallen Log",
+      "topic": "Turkey Tail Fungus on a Fallen Log woodland and outdoor lettering",
+      "visualDescription": "True turkey-tail brackets layered in rows on a dark log with pale cream margins and alternating blue, russet and nearly black rings; connected oak leaf and pale moss strip, text lower. Lettering reads “SPORES UNDER THE STEPS”.",
+      "inDesignText": "",
+      "tags": [
+        "turkey tail fungus",
+        "woodland",
+        "forest floor",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "18-e28-spores.png",
+      "sha256": "d23ce819a7db28c2110c8dd4b10fc646f30834617792bb1addf8ddabeea57277",
+      "dhash": "62c0d0ccf098c060",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-fogline",
+      "title": "White-Tailed Ptarmigan on Alpine Willow",
+      "topic": "White-Tailed Ptarmigan on Alpine Willow woodland and outdoor lettering",
+      "visualDescription": "Adult white-tailed ptarmigan with a compact snowy form, precise winter plumage, and a low twisted alpine willow; atmospheric light teal and aubergine shadows, without a round badge. Lettering reads “CHECK THE FOG LINE”.",
+      "inDesignText": "",
+      "tags": [
+        "white tailed ptarmigan",
+        "alpine",
+        "winter bird",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "19-e28-fogline.png",
+      "sha256": "345e261d7b623709a85a38e225090cff92d5f9734d6dd286ebab4b0d5548c998",
+      "dhash": "34f4f698d8f0b010",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-night-orbit",
+      "title": "Big-Eared Bat at a Canyon Pool",
+      "topic": "Big-Eared Bat at a Canyon Pool woodland and outdoor lettering",
+      "visualDescription": "Rose-brown big-eared bat airborne across horizontal dry maroon canyon rims and a reflective pale-blue pool, two accurate anatomical outlines with lavender fringe, dramatic tilted panel. Lettering reads “LAST ORBIT AT EVENING”.",
+      "inDesignText": "",
+      "tags": [
+        "big eared bat",
+        "canyon",
+        "night wildlife",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "20-e28-night-orbit.png",
+      "sha256": "ecf081f58d6647637df78b04aeef37e0c4238a20b6040f79e0e6696682856431",
+      "dhash": "1cfcc4c8c6cce078",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-seedfall",
+      "title": "Alder Catkins and Maple Samaras",
+      "topic": "Alder Catkins and Maple Samaras woodland and outdoor lettering",
+      "visualDescription": "A cluster of alder catkins and pale maple samaras spiraling down against a deep pine-green and rust paper leaf, bright gold pigment at top and muted iris ink outlines, clear all edges. Lettering reads “A HANDFUL OF SEEDFALL”.",
+      "inDesignText": "",
+      "tags": [
+        "seed pods",
+        "maple samara",
+        "botany",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "21-e28-seedfall.png",
+      "sha256": "27cc83aae650711d010ffc55030969de3864f10e02ad3fdbd7827f3d10822a2c",
+      "dhash": "f0f0f0e0f85c1950",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-still-dunes",
+      "title": "Pronghorn on Wind-Cut Dunes",
+      "topic": "Pronghorn on Wind-Cut Dunes woodland and outdoor lettering",
+      "visualDescription": "A slim pronghorn with beautiful cream flank markings and correctly shaped dark horns crossing a compact silhouette of wind-cut sand and sparse green grass, beige, burnt-orange and. Lettering reads “STILL BEYOND THE DUNES”.",
+      "inDesignText": "",
+      "tags": [
+        "pronghorn",
+        "open country",
+        "dune wildlife",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "22-e28-still-dunes.png",
+      "sha256": "a6ea8e2ca17ef305079ffa583115af831d762c521245744468bbdebb89c35291",
+      "dhash": "00c8f4dcfce0c002",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-madrone",
+      "title": "Copper-Barked Madrone on a Trail Bend",
+      "topic": "Copper-Barked Madrone on a Trail Bend woodland and outdoor lettering",
+      "visualDescription": "Coppery peeling madrone branches turn diagonally around a mineral rock and small evergreen leaves, rich burnt red, iris and dark forest pine, woodgrain stipple textures. Lettering reads “TURN WHERE MADRONES GLOW”.",
+      "inDesignText": "",
+      "tags": [
+        "madrone",
+        "woodland bark",
+        "hiking print",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "23-e28-madrone.png",
+      "sha256": "5766e59987117e7ae755d68a46a4790b44d44a1d1dbe2d27b3a5135caf6896b9",
+      "dhash": "68f4cccc84c0e878",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-stonecurl",
+      "title": "Red Eft Among Moss and Stones",
+      "topic": "Red Eft Among Moss and Stones woodland and outdoor lettering",
+      "visualDescription": "A juvenile red eft with scientifically recognizable little dots and a gradually curling slim tail moving around a pair of rounded moss-covered creek rocks, fine blue ripples, rust and. Lettering reads “THE SMALL STONES TURN”.",
+      "inDesignText": "",
+      "tags": [
+        "red eft",
+        "creek",
+        "woodland amphibian",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "24-e28-stonecurl.png",
+      "sha256": "eba137bd5c5e7018db3568a132a765c2cd24d05344919d8242a993debe7e26c0",
+      "dhash": "1cdcc4d0d2e4f060",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-coneflight",
+      "title": "Sandhill Cranes Lifting From the Marsh",
+      "topic": "Sandhill Cranes Lifting From the Marsh woodland and outdoor lettering",
+      "visualDescription": "Loose silhouette cluster of three Pacific sandhill cranes flying up from a white-sage colored marsh, dawn peach sunlight breaking below, elegant near-black wings, no scenery beyond. Lettering reads “A FLOCK BEFORE SUNRISE”.",
+      "inDesignText": "",
+      "tags": [
+        "sandhill cranes",
+        "migration",
+        "marsh bird",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "25-e28-coneflight.png",
+      "sha256": "7799809b84193e116bb315edfb581f680bc7687a56321c2f9b52f4009c321160",
+      "dhash": "c0c4c0f8d8c0c8c8",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-snow-meadow",
+      "title": "Silver Grasses and a Winter Creek",
+      "topic": "Silver Grasses and a Winter Creek woodland and outdoor lettering",
+      "visualDescription": "Winter salt-grass and steaming silver geothermal creek cutting thin blue paths across a snow bank, pair of rounded branches together, warm graphite and fading flesh salmon peach. Lettering reads “THE MEADOW IS SILVER”.",
+      "inDesignText": "",
+      "tags": [
+        "snow meadow",
+        "winter trail",
+        "steam creek",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "26-e28-snow-meadow.png",
+      "sha256": "6d049428e57ab05c0e041be642096d3d50a89e07cfbd42a41d16c27012a60cfb",
+      "dhash": "32f0cce0e69cd868",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-cedar-bend",
+      "title": "Cedar Roots at the River Bend",
+      "topic": "Cedar Roots at the River Bend woodland and outdoor lettering",
+      "visualDescription": "A slumped half-immersed old cedar log with exposed knobby roots and a swirl of clear river under it, ivy green and mint turquoise combined, contrast in warm ocher and poppy. Lettering reads “WATER AT THE CEDAR BEND”.",
+      "inDesignText": "",
+      "tags": [
+        "cedar stream",
+        "river bend",
+        "forest creek",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "27-e28-cedar-bend.png",
+      "sha256": "b65b7a140239fd6119e19405c98f93c0857300fd740d5eb16000fdae485d248f",
+      "dhash": "c0c4c4c0a8b8e0e0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-needle-crest",
+      "title": "Douglas Squirrel Among Fir Needles",
+      "topic": "Douglas Squirrel Among Fir Needles woodland and outdoor lettering",
+      "visualDescription": "Douglas squirrel worth visual attention turns its head under a layer of soft-brown fir needles and a desaturated blue-purple fallen cone, strong orange fur, realistic walnut eye. Lettering reads “AFTER THE FIR NEEDLES FALL”.",
+      "inDesignText": "",
+      "tags": [
+        "douglas squirrel",
+        "fir needles",
+        "woodland",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "28-e28-needle-crest.png",
+      "sha256": "c2723dcb9a4cc77ec89c0096431e3a54d6bc4878a2256fe652271889af64796d",
+      "dhash": "7cdcd6e4e8d4d0f0",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-cypress-creek",
+      "title": "Bald Cypress and Tannin-Dark Water",
+      "topic": "Bald Cypress and Tannin-Dark Water woodland and outdoor lettering",
+      "visualDescription": "Bald cypress roots emerging from tannin-brown water, Spanish moss hanging cleanly, one subtle pale green wild frog on bent root with reflected blue clouds, mostly dense mangled. Lettering reads “WATCH THE CYPRESS WATER”.",
+      "inDesignText": "",
+      "tags": [
+        "bald cypress",
+        "swamp",
+        "riparian",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "29-e28-cypress-creek.png",
+      "sha256": "c551ca186561fea1d5e09b8c804b9741d935208794f0fc5cd0b406b434a619a8",
+      "dhash": "c0c0e4d4c8a4d068",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
+      "date": "2026-12-28",
+      "slug": "e28-midge",
+      "title": "Midge on a Wetland Reed",
+      "topic": "Midge on a Wetland Reed woodland and outdoor lettering",
+      "visualDescription": "One small accurately feathery chironomid sitting upon folded grey-brown reed over a pale gold wetland silhouette, teal reflections, precise copper point details, left-offset lettering. Lettering reads “MIDGE ON A REED”.",
+      "inDesignText": "",
+      "tags": [
+        "chironomid midge",
+        "marsh",
+        "wetland insect",
+        "lettered wildlife art",
+        "outdoor illustration"
+      ],
+      "image": "30-e28-midge.png",
+      "sha256": "8eb26d9b19a15dce80ac676b379a843ca63b3ee01f0ab37cd9eb465da129b46a",
+      "dhash": "0064d0c0c4e06004",
+      "repo": "EarthlyGlamour_PodAssets_1",
+      "account": "EarthlyGlamour"
+    },
+    {
       "date": "2026-12-29",
       "slug": "towhee",
       "title": "Spotted Towhee with a Curled Oak Leaf",
@@ -5355,5 +5969,5 @@
       "account": "EarthlyGlamour"
     }
   ],
-  "count": 240
+  "count": 270
 }
