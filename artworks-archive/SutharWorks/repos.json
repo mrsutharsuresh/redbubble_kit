@@ -20,8 +20,17 @@
       "localFolder": "POD/SutharWorks_PodAssets_Jan27",
       "currentRemoteUrl": "https://github.com/mrsutharsuresh/SutharWorks_PodAssets_Jan27.git",
       "status": "active",
-      "artworkCount": 960,
-      "dateRange": "2027-01-01..2027-02-02"
+      "artworkCount": 900,
+      "dateRange": "2027-01-01..2027-01-30"
+    },
+    {
+      "srNo": 3,
+      "name": "SutharWorks_PodAssets_Feb27",
+      "localFolder": "POD/SutharWorks_PodAssets_Feb27",
+      "currentRemoteUrl": "https://github.com/mrsutharsuresh/SutharWorks_PodAssets_Feb27.git",
+      "status": "planned",
+      "artworkCount": 60,
+      "dateRange": "2027-02-01..2027-02-02"
     }
   ]
 }
