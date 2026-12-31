@@ -1,18 +1,27 @@
 {
   "account": "SutharWorks",
-  "dailyBatchRoot": "POD/SutharWorks_PodAssets_1/DailyBatches",
-  "namingPattern": "SutharWorks_PodAssets_<srno>",
+  "dailyBatchRoot": "POD/SutharWorks_PodAssets_jan27/DailyBatches",
+  "namingPattern": "SutharWorks_PodAssets_<mon><yy>",
   "maxArtworksPerRepo": 300,
   "maxSizeMB": 800,
   "repos": [
     {
       "srNo": 1,
-      "name": "SutharWorks_PodAssets_1",
-      "localFolder": "POD/SutharWorks_PodAssets_1",
-      "currentRemoteUrl": "https://github.com/mrsutharsuresh/SutharWorks_PodAssets_1.git",
-      "status": "active",
+      "name": "SutharWorks_PodAssets_dec26",
+      "localFolder": "POD/SutharWorks_PodAssets_dec26",
+      "currentRemoteUrl": "https://github.com/mrsutharsuresh/SutharWorks_PodAssets_dec26.git",
+      "status": "archived",
       "artworkCount": 512,
       "dateRange": "2026-12-14..2026-12-31"
+    },
+    {
+      "srNo": 2,
+      "name": "SutharWorks_PodAssets_jan27",
+      "localFolder": "POD/SutharWorks_PodAssets_jan27",
+      "currentRemoteUrl": "https://github.com/mrsutharsuresh/SutharWorks_PodAssets_jan27.git",
+      "status": "active",
+      "artworkCount": 0,
+      "dateRange": ""
     }
   ]
 }
